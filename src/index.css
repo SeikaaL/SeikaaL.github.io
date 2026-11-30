@@ -1,0 +1,841 @@
+:root {
+  --font-pixel: 'Silkscreen', 'Courier New', monospace;
+  --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --ui-bg: #1f1727;
+  --ui-bg-soft: #2b2036;
+  --ui-panel: #271d31;
+  --ui-border: #594469;
+  --ui-border-warm: #e6b873;
+  --ui-cream: #fff6e5;
+  --ui-muted: #c8b8d6;
+  --ui-accent: #f5b95b;
+  --ui-godot: #58a6df;
+  --ui-green: #58d68d;
+  --ui-pink: #f472b6;
+  --ui-purple: #a78bfa;
+  --ui-red: #f87171;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #191220;
+  color: var(--ui-cream);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Crisp Pixel Canvas Rendering */
+.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Custom Cozy Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #1a1322;
+}
+::-webkit-scrollbar-thumb {
+  background: #5c456e;
+  border-radius: 4px;
+  border: 2px solid #1a1322;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #e6b873;
+}
+
+/* ============================================================================
+   ROOM SCENE & ATMOSPHERE MOODS
+   ============================================================================ */
+.sim-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: filter 0.6s ease;
+}
+
+.room-container {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Wall Backgrounds per Mood */
+.room-wall {
+  position: absolute;
+  inset: 0 0 32% 0;
+  transition: background 0.8s ease;
+  overflow: hidden;
+}
+
+.mood-sunset .room-wall {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(255, 189, 105, 0.34), transparent 52%),
+    linear-gradient(180deg, #4b314d 0%, #5c3b54 45%, #4b3146 100%);
+}
+
+.mood-night .room-wall {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(99, 134, 219, 0.2), transparent 50%),
+    linear-gradient(180deg, #1b172c 0%, #241d38 55%, #1d162c 100%);
+}
+
+.mood-rain .room-wall {
+  background:
+    radial-gradient(circle at 22% 28%, rgba(114, 152, 198, 0.24), transparent 52%),
+    linear-gradient(180deg, #21263a 0%, #2b3048 55%, #232539 100%);
+}
+
+/* Subtle Cozy Wallpaper Vertical Stripes */
+.room-wall::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 240, 215, 0.03) 0px,
+    rgba(255, 240, 215, 0.03) 28px,
+    transparent 28px,
+    transparent 56px
+  );
+  pointer-events: none;
+}
+
+/* Wooden Wainscoting Lower Wall Trim */
+.wall-trim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 22%;
+  background: linear-gradient(180deg, #3c2633 0%, #2d1c27 100%);
+  border-top: 5px solid #593a42;
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Diagonal Sunset Sunlight Shafts */
+.sunbeam-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 200, 112, 0.19) 8%,
+    rgba(255, 179, 88, 0.08) 32%,
+    transparent 58%
+  );
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.mood-sunset .sunbeam-overlay {
+  opacity: 1;
+}
+
+/* Warm Desk Lamp Conical Glow */
+.lamp-glow-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  background: radial-gradient(
+    ellipse 48% 58% at 77% 58%,
+    rgba(255, 204, 112, 0.28) 0%,
+    rgba(255, 173, 79, 0.11) 48%,
+    transparent 78%
+  );
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.lamp-on .lamp-glow-overlay {
+  opacity: 1;
+}
+
+/* Cozy Vignette */
+.room-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(12, 7, 18, 0.56) 100%);
+}
+
+/* ============================================================================
+   WOODEN DESK SURFACE (FULL WIDTH GROUNDING)
+   ============================================================================ */
+.desk-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 33%;
+  z-index: 4;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 220, 175, 0.04) 0px,
+      rgba(255, 220, 175, 0.04) 3px,
+      transparent 3px,
+      transparent 68px
+    ),
+    linear-gradient(180deg, #8b593c 0%, #74472e 42%, #5e3722 76%, #402315 77%, #321b10 100%);
+  border-top: 6px solid #a9714d;
+  box-shadow:
+    inset 0 12px 24px rgba(0, 0, 0, 0.25),
+    0 -8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.mood-night .desk-surface {
+  filter: brightness(0.84) saturate(0.95);
+}
+
+.mood-rain .desk-surface {
+  filter: brightness(0.86) saturate(0.86);
+}
+
+.lamp-on.mood-night .desk-surface,
+.lamp-on.mood-rain .desk-surface {
+  filter: brightness(0.96) saturate(1.03);
+}
+
+/* Desk Mat beneath Keyboard & Monitor */
+.desk-mat {
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  transform: translateX(-50%);
+  width: min(640px, 56vw);
+  height: 54%;
+  background: linear-gradient(180deg, #2d253d 0%, #241d31 100%);
+  border: 3px solid #483b61;
+  border-radius: 14px;
+  box-shadow:
+    0 6px 0 rgba(16, 10, 22, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* ============================================================================
+   INTERACTIVE DIORAMA STAGE (HOLDS ALL CLICKABLE ROOM OBJECTS)
+   ============================================================================ */
+.diorama-stage {
+  position: relative;
+  width: min(1320px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  z-index: 5;
+}
+
+.desk-hotspot {
+  position: absolute;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+  outline: none;
+}
+
+.desk-hotspot:hover,
+.desk-hotspot:focus-visible {
+  transform: translateY(-5px) scale(1.025);
+  filter: drop-shadow(0 0 12px rgba(255, 213, 128, 0.72));
+  z-index: 25 !important;
+}
+
+.desk-hotspot:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+/* RPG Floating Tooltip Label on Hover */
+.hotspot-label {
+  position: absolute;
+  left: 50%;
+  top: -36px;
+  transform: translateX(-50%) translateY(6px);
+  background: rgba(25, 18, 34, 0.96);
+  color: #fff5df;
+  border: 2px solid #f5b95b;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 40;
+}
+
+.hotspot-label.below {
+  top: auto;
+  bottom: -36px;
+}
+
+.desk-hotspot:hover .hotspot-label,
+.desk-hotspot:focus-visible .hotspot-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Subtle Quest Beacon for Unexplored Main Stations */
+.quest-beacon {
+  position: absolute;
+  top: -12px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #f5b95b;
+  color: #211626;
+  border: 2px solid #211626;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  animation: beaconBob 1.7s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 15;
+}
+
+@keyframes beaconBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* ============================================================================
+   AMBIENT ANIMATIONS (STEAM, RAIN, STARS, SLIME, NOTES, FLOATING FX)
+   ============================================================================ */
+@keyframes steamRise {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(-28px) translateX(6px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.steam-puff {
+  animation: steamRise 2.4s ease-out infinite;
+}
+.steam-puff.delay-1 {
+  animation-delay: 0.8s;
+}
+.steam-puff.delay-2 {
+  animation-delay: 1.6s;
+}
+
+@keyframes rainFall {
+  0% {
+    transform: translateY(-20px) translateX(6px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(155px) translateX(-18px);
+    opacity: 0;
+  }
+}
+
+.rain-drop {
+  animation: rainFall 0.9s linear infinite;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.star-twinkle {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translateX(-12px);
+  }
+  50% {
+    transform: translateX(16px);
+  }
+  100% {
+    transform: translateX(-12px);
+  }
+}
+.cloud-drift {
+  animation: cloudDrift 11s ease-in-out infinite;
+}
+
+@keyframes noteFloat {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-38px) translateX(12px) scale(1.1);
+    opacity: 0;
+  }
+}
+.music-note {
+  position: absolute;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: #fde047;
+  pointer-events: none;
+  text-shadow: 0 2px 0 #1f1727;
+  animation: noteFloat 2.1s ease-out infinite;
+}
+
+@keyframes ledBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.led-blink {
+  animation: ledBlink 1.5s ease-in-out infinite;
+}
+
+@keyframes floatUpFade {
+  0% {
+    transform: translate(-50%, 0) scale(0.85);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -54px) scale(1.08);
+    opacity: 0;
+  }
+}
+
+.floating-feedback {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(24, 17, 32, 0.92);
+  border: 2px solid currentColor;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  animation: floatUpFade 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes slimeSquish {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.24, 0.76);
+  }
+  65% {
+    transform: scale(0.9, 1.15);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+.slime-squish {
+  animation: slimeSquish 0.42s ease-out;
+}
+
+@keyframes screenPulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ============================================================================
+   HUD & RETRO WINDOWS
+   ============================================================================ */
+.hud-top {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-card {
+  pointer-events: auto;
+  background: rgba(29, 21, 39, 0.92);
+  backdrop-filter: blur(8px);
+  border: 2px solid var(--ui-border);
+  border-radius: 12px;
+  box-shadow:
+    0 5px 0 rgba(14, 9, 20, 0.65),
+    inset 0 1px 0 rgba(255, 245, 224, 0.1);
+}
+
+.hud-pill-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(34, 25, 46, 0.94);
+  border: 2px solid var(--ui-border);
+  color: var(--ui-cream);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 rgba(14, 9, 20, 0.6);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.hud-pill-btn:hover {
+  border-color: var(--ui-border-warm);
+  background: #352749;
+  transform: translateY(-1px);
+}
+
+.hud-pill-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(14, 9, 20, 0.6);
+}
+
+.hud-pill-btn.active {
+  border-color: var(--ui-accent);
+  background: rgba(245, 185, 91, 0.18);
+  color: #ffe2a8;
+}
+
+/* Quest Popover */
+.quest-popover {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  width: min(340px, calc(100vw - 32px));
+  z-index: 55;
+  background: rgba(27, 20, 36, 0.97);
+  border: 2px solid var(--ui-border-warm);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+/* Bottom Dialogue & Hotbar */
+.hud-bottom {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  z-index: 44;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.dialogue-box {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 470px;
+  background: rgba(28, 20, 38, 0.94);
+  border: 2px solid #d7a663;
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow:
+    0 6px 0 rgba(13, 8, 19, 0.72),
+    inset 0 1px 0 rgba(255, 240, 210, 0.14);
+}
+
+.hotbar-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(26, 19, 36, 0.94);
+  border: 2px solid var(--ui-border);
+  border-radius: 14px;
+  box-shadow: 0 6px 0 rgba(12, 8, 18, 0.72);
+}
+
+.hotbar-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 66px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #2e223d;
+  border: 2px solid #4d3b63;
+  color: var(--ui-cream);
+  transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.hotbar-slot:hover {
+  transform: translateY(-3px);
+  border-color: var(--ui-border-warm);
+  background: #3d2e50;
+}
+
+.hotbar-slot.active {
+  border-color: #f5b95b;
+  background: rgba(245, 185, 91, 0.22);
+}
+
+.hotbar-key {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: #b7a2ca;
+}
+
+.hotbar-done {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #58d68d;
+  box-shadow: 0 0 6px rgba(88, 214, 141, 0.8);
+}
+
+/* Achievement Toast */
+@keyframes toastSlideIn {
+  0% {
+    transform: translate(-50%, -22px) scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.achievement-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2b1f39 0%, #3a2748 100%);
+  border: 2px solid #f5b95b;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  animation: toastSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+/* ============================================================================
+   RETRO WINDOW MODAL
+   ============================================================================ */
+@keyframes modalPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(12, 8, 19, 0.68);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.retro-window {
+  width: min(980px, 100%);
+  max-height: min(86vh, 760px);
+  display: flex;
+  flex-direction: column;
+  background: #201729;
+  border: 3px solid #e6b873;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.7),
+    0 0 0 4px rgba(32, 23, 41, 0.9);
+  animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.retro-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  background: linear-gradient(90deg, #322342 0%, #2a1e38 100%);
+  border-bottom: 2px solid #594469;
+  flex-shrink: 0;
+}
+
+.retro-window-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  user-select: text;
+}
+
+/* Pixel Badges & Buttons inside Modals */
+.pixel-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 2px solid #e6b873;
+  background: #f5b95b;
+  color: #1f1426;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 3px 0 #9f6d24;
+  transition: transform 0.12s ease, filter 0.15s ease;
+  text-decoration: none;
+}
+
+.pixel-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.pixel-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #9f6d24;
+}
+
+.pixel-btn.secondary {
+  background: #302440;
+  border-color: #654f7a;
+  color: var(--ui-cream);
+  box-shadow: 0 3px 0 #191224;
+}
+
+.pixel-btn.secondary:hover {
+  border-color: #e6b873;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 900px) {
+  .hud-stats-group {
+    display: none !important;
+  }
+  .dialogue-box {
+    display: none;
+  }
+  .hud-bottom {
+    justify-content: center;
+  }
+  .hotbar-slot {
+    min-width: 56px;
+    padding: 5px 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+  .retro-window {
+    max-height: 92vh;
+  }
+  .retro-window-body {
+    padding: 14px;
+  }
+  .hud-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+}
