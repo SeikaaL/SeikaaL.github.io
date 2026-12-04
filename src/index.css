@@ -44,13 +44,11 @@ button {
   cursor: pointer;
 }
 
-/* Crisp Pixel Canvas Rendering */
 .pixel-canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
-/* Custom Cozy Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -88,7 +86,6 @@ button {
   overflow: hidden;
 }
 
-/* Wall Backgrounds per Mood */
 .room-wall {
   position: absolute;
   inset: 0 0 32% 0;
@@ -114,7 +111,6 @@ button {
     linear-gradient(180deg, #21263a 0%, #2b3048 55%, #232539 100%);
 }
 
-/* Subtle Cozy Wallpaper Vertical Stripes */
 .room-wall::before {
   content: '';
   position: absolute;
@@ -129,7 +125,6 @@ button {
   pointer-events: none;
 }
 
-/* Wooden Wainscoting Lower Wall Trim */
 .wall-trim {
   position: absolute;
   left: 0;
@@ -141,7 +136,6 @@ button {
   box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
-/* Diagonal Sunset Sunlight Shafts */
 .sunbeam-overlay {
   position: absolute;
   inset: 0;
@@ -160,7 +154,6 @@ button {
   opacity: 1;
 }
 
-/* Warm Desk Lamp Conical Glow */
 .lamp-glow-overlay {
   position: absolute;
   inset: 0;
@@ -179,7 +172,6 @@ button {
   opacity: 1;
 }
 
-/* Cozy Vignette */
 .room-vignette {
   position: absolute;
   inset: 0;
@@ -189,7 +181,7 @@ button {
 }
 
 /* ============================================================================
-   WOODEN DESK SURFACE (FULL WIDTH GROUNDING)
+   WOODEN DESK SURFACE & UNLOCKABLE DESK MAT THEMES
    ============================================================================ */
 .desk-surface {
   position: absolute;
@@ -226,7 +218,6 @@ button {
   filter: brightness(0.96) saturate(1.03);
 }
 
-/* Desk Mat beneath Keyboard & Monitor */
 .desk-mat {
   position: absolute;
   left: 50%;
@@ -234,17 +225,39 @@ button {
   transform: translateX(-50%);
   width: min(640px, 56vw);
   height: 54%;
-  background: linear-gradient(180deg, #2d253d 0%, #241d31 100%);
-  border: 3px solid #483b61;
   border-radius: 14px;
   box-shadow:
     0 6px 0 rgba(16, 10, 22, 0.45),
     inset 0 2px 0 rgba(255, 255, 255, 0.08);
   pointer-events: none;
+  transition: background 0.35s ease, border-color 0.35s ease;
+}
+
+.desk-mat-violet {
+  background: linear-gradient(180deg, #2d253d 0%, #241d31 100%);
+  border: 3px solid #483b61;
+}
+
+.desk-mat-matcha {
+  background: linear-gradient(180deg, #213c2f 0%, #192e24 100%);
+  border: 3px solid #4d8a67;
+}
+
+.desk-mat-nusantara {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(245, 185, 91, 0.07) 0px,
+      rgba(245, 185, 91, 0.07) 8px,
+      transparent 8px,
+      transparent 16px
+    ),
+    linear-gradient(180deg, #4b2d1b 0%, #372013 100%);
+  border: 3px solid #d49b4b;
 }
 
 /* ============================================================================
-   INTERACTIVE DIORAMA STAGE (HOLDS ALL CLICKABLE ROOM OBJECTS)
+   INTERACTIVE DIORAMA STAGE
    ============================================================================ */
 .diorama-stage {
   position: relative;
@@ -275,7 +288,6 @@ button {
   transform: translateY(-1px) scale(0.985);
 }
 
-/* RPG Floating Tooltip Label on Hover */
 .hotspot-label {
   position: absolute;
   left: 50%;
@@ -308,7 +320,6 @@ button {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Subtle Quest Beacon for Unexplored Main Stations */
 .quest-beacon {
   position: absolute;
   top: -12px;
@@ -342,7 +353,7 @@ button {
 }
 
 /* ============================================================================
-   AMBIENT ANIMATIONS (STEAM, RAIN, STARS, SLIME, NOTES, FLOATING FX)
+   AMBIENT ANIMATIONS
    ============================================================================ */
 @keyframes steamRise {
   0% {
@@ -357,7 +368,6 @@ button {
     opacity: 0;
   }
 }
-
 .steam-puff {
   animation: steamRise 2.4s ease-out infinite;
 }
@@ -381,7 +391,6 @@ button {
     opacity: 0;
   }
 }
-
 .rain-drop {
   animation: rainFall 0.9s linear infinite;
 }
@@ -460,7 +469,6 @@ button {
     opacity: 0;
   }
 }
-
 .floating-feedback {
   position: fixed;
   z-index: 120;
@@ -492,16 +500,6 @@ button {
 }
 .slime-squish {
   animation: slimeSquish 0.42s ease-out;
-}
-
-@keyframes screenPulse {
-  0%,
-  100% {
-    opacity: 0.95;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 /* ============================================================================
@@ -536,7 +534,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
+  padding: 7px 10px;
   border-radius: 10px;
   background: rgba(34, 25, 46, 0.94);
   border: 2px solid var(--ui-border);
@@ -564,7 +562,6 @@ button {
   color: #ffe2a8;
 }
 
-/* Quest Popover */
 .quest-popover {
   position: fixed;
   top: 72px;
@@ -578,7 +575,6 @@ button {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
 }
 
-/* Bottom Dialogue & Hotbar */
 .hud-bottom {
   position: fixed;
   left: 14px;
@@ -597,7 +593,7 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 470px;
+  max-width: 455px;
   background: rgba(28, 20, 38, 0.94);
   border: 2px solid #d7a663;
   border-radius: 14px;
@@ -626,8 +622,8 @@ button {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 66px;
-  padding: 6px 8px;
+  min-width: 62px;
+  padding: 6px 7px;
   border-radius: 10px;
   background: #2e223d;
   border: 2px solid #4d3b63;
@@ -666,7 +662,6 @@ button {
   box-shadow: 0 0 6px rgba(88, 214, 141, 0.8);
 }
 
-/* Achievement Toast */
 @keyframes toastSlideIn {
   0% {
     transform: translate(-50%, -22px) scale(0.95);
@@ -723,8 +718,8 @@ button {
 }
 
 .retro-window {
-  width: min(980px, 100%);
-  max-height: min(86vh, 760px);
+  width: min(990px, 100%);
+  max-height: min(86vh, 770px);
   display: flex;
   flex-direction: column;
   background: #201729;
@@ -755,7 +750,6 @@ button {
   user-select: text;
 }
 
-/* Pixel Badges & Buttons inside Modals */
 .pixel-tag {
   display: inline-flex;
   align-items: center;
@@ -806,36 +800,217 @@ button {
   border-color: #e6b873;
 }
 
-/* Responsive Adjustments */
-@media (max-width: 900px) {
+/* ============================================================================
+   DEDICATED COZY MOBILE LAYOUT (<= 768px)
+   ============================================================================ */
+.mobile-room-view {
+  display: none;
+}
+
+@media (max-width: 1040px) {
   .hud-stats-group {
     display: none !important;
   }
   .dialogue-box {
-    display: none;
-  }
-  .hud-bottom {
-    justify-content: center;
-  }
-  .hotbar-slot {
-    min-width: 56px;
-    padding: 5px 6px;
+    max-width: 340px;
   }
 }
 
-@media (max-width: 640px) {
-  .modal-backdrop {
-    padding: 8px;
+@media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    overflow-x: hidden;
+    overflow-y: auto;
+    height: auto;
+    min-height: 100%;
   }
-  .retro-window {
-    max-height: 92vh;
+
+  .sim-viewport {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    display: block;
   }
-  .retro-window-body {
-    padding: 14px;
+
+  .desktop-room-wrapper,
+  .hud-bottom,
+  .hud-stats-group {
+    display: none !important;
   }
+
+  /* Fixed two-row compact header: profile row + horizontally scrollable controls */
   .hud-top {
-    top: 8px;
-    left: 8px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 10px 6px;
+    background: rgba(24, 17, 33, 0.97);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid #4a375d;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    z-index: 60;
+  }
+
+  .hud-left {
+    flex-wrap: nowrap !important;
+    width: 100%;
+  }
+
+  .hud-profile {
+    width: 100%;
+    box-shadow: none !important;
+  }
+
+  .hud-controls {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .hud-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-pill-btn {
+    flex-shrink: 0;
+    padding: 6px 9px;
+    font-size: 11px;
+    box-shadow: none;
+  }
+
+  .quest-popover {
+    top: 112px;
     right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+  }
+
+  .achievement-toast {
+    top: 116px;
+    width: calc(100vw - 24px);
+    max-width: 380px;
+  }
+
+  .mobile-room-view {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 118px 12px 28px 12px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .mobile-room-view * {
+    min-width: 0;
+  }
+
+  .modal-backdrop {
+    padding: 6px;
+    align-items: stretch;
+  }
+
+  .retro-window {
+    max-height: calc(100vh - 12px);
+    border-radius: 12px;
+  }
+
+  .retro-titlebar {
+    padding: 9px 10px;
+  }
+
+  .retro-window-body {
+    padding: 12px;
+  }
+
+  /* Force all multi-column modal grids into a single column on phones */
+  .retro-window-body div[style*='grid-template-columns: repeat(auto-fit'] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .retro-window-body pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+@media (max-width: 380px) {
+  .mobile-room-view div[style*='repeat(4, 1fr)'] {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* ============================================================================
+   CLEAN PRINT / SAVE AS PDF STYLESHEET FOR CV QUICK VIEW
+   ============================================================================ */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body,
+  #root {
+    background: #ffffff !important;
+    color: #111827 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .desktop-room-wrapper,
+  .mobile-room-view,
+  .hud-top,
+  .hud-bottom,
+  .quest-popover,
+  .achievement-toast,
+  .floating-feedback,
+  .retro-titlebar,
+  .no-print {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .retro-window {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .retro-window-body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .cv-sheet {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+
+  .cv-sheet * {
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    background-color: transparent !important;
   }
 }

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Code2, ExternalLink, Gamepad2, Layers, Play, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import PixelSpriteCanvas from '../PixelSpriteCanvas';
+import { pickLang } from '../../data/i18n';
 import { PROJECTS } from '../../data/portfolioData';
 import { soundEngine } from '../../utils/soundEngine';
 
-const CATEGORIES = ['Semua', 'Godot', 'Python', 'Roblox / 3D', 'Web'];
+const CATEGORIES = ['All', 'Godot', 'Python', 'Java', 'Roblox / 3D', 'Web'];
 
 // ============================================================================
 // BUILT-IN PLAYABLE CANVAS MINI-GAME ("PIKO'S PIXEL DASH")
 // ============================================================================
-function PixelDashMiniGame({ onRewardXp }) {
+function PixelDashMiniGame({ lang = 'id', onRewardXp }) {
+  const isId = lang === 'id';
   const canvasRef = useRef(null);
-  const [gameState, setGameState] = useState('idle'); // idle | playing | gameover
+  const [gameState, setGameState] = useState('idle');
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState(() => {
     try {
@@ -57,17 +59,11 @@ function PixelDashMiniGame({ onRewardXp }) {
     canvas.height = H;
 
     if (gameState !== 'playing') {
-      // Draw inviting idle / gameover cozy pixel arena
       ctx.fillStyle = '#1b2842';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#25395c';
-      for (let gx = 0; gx < W; gx += 28) {
-        ctx.fillRect(gx, 0, 1, H);
-      }
-      for (let gy = 0; gy < H; gy += 28) {
-        ctx.fillRect(0, gy, W, 1);
-      }
-      // Cute resting Piko in center
+      for (let gx = 0; gx < W; gx += 28) ctx.fillRect(gx, 0, 1, H);
+      for (let gy = 0; gy < H; gy += 28) ctx.fillRect(0, gy, W, 1);
       ctx.fillStyle = '#4ade80';
       ctx.fillRect(W / 2 - 14, H / 2 - 12, 28, 22);
       ctx.fillStyle = '#1c1624';
@@ -128,7 +124,6 @@ function PixelDashMiniGame({ onRewardXp }) {
       player.x = Math.max(player.r + 6, Math.min(W - player.r - 6, player.x + dx * player.speed));
       player.y = Math.max(player.r + 6, Math.min(H - player.r - 6, player.y + dy * player.speed));
 
-      // Coin collection
       const distCoin = Math.hypot(player.x - coin.x, player.y - coin.y);
       if (distCoin < player.r + coin.r + 2) {
         const pts = coin.isStar ? 30 : 10;
@@ -138,7 +133,6 @@ function PixelDashMiniGame({ onRewardXp }) {
         spawnBurst(coin.x, coin.y, coin.isStar ? '#60a5fa' : '#fde047');
         respawnCoin();
 
-        // Spawn extra bug at milestones for fun arcade pacing
         if (currentScore >= 40 && bugs.length < 3) {
           bugs.push({ x: 30, y: H - 30, vx: 2.3, vy: -1.8, r: 10 });
         }
@@ -151,7 +145,6 @@ function PixelDashMiniGame({ onRewardXp }) {
         }
       }
 
-      // Move red bug enemies & check collision
       for (let i = 0; i < bugs.length; i += 1) {
         const b = bugs[i];
         b.x += b.vx;
@@ -166,7 +159,7 @@ function PixelDashMiniGame({ onRewardXp }) {
             try {
               window.localStorage.setItem('cozy_desk_best_score', String(next));
             } catch {
-              // ignore storage errors
+              // ignore
             }
             return next;
           });
@@ -175,14 +168,12 @@ function PixelDashMiniGame({ onRewardXp }) {
         }
       }
 
-      // Render Cozy Arena Background
       ctx.fillStyle = '#18243b';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#223354';
       for (let gx = 0; gx < W; gx += 28) ctx.fillRect(gx, 0, 1, H);
       for (let gy = 0; gy < H; gy += 28) ctx.fillRect(0, gy, W, 1);
 
-      // Draw Coin / Godot Star
       const bob = Math.sin(frame * 0.14) * 2.5;
       if (coin.isStar) {
         ctx.fillStyle = '#60a5fa';
@@ -196,7 +187,6 @@ function PixelDashMiniGame({ onRewardXp }) {
         ctx.fillRect(coin.x - 3, coin.y - 4 + bob, 6, 8);
       }
 
-      // Draw Bug Glitches
       bugs.forEach((b) => {
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(b.x - 10, b.y - 8, 20, 16);
@@ -208,7 +198,6 @@ function PixelDashMiniGame({ onRewardXp }) {
         ctx.fillRect(b.x + 2, b.y - 3, 3, 3);
       });
 
-      // Draw Piko Player Slime
       const squish = Math.sin(frame * 0.2) * 1.5;
       ctx.fillStyle = '#15803d';
       ctx.fillRect(player.x - 13, player.y + 4, 26, 7);
@@ -221,15 +210,13 @@ function PixelDashMiniGame({ onRewardXp }) {
       ctx.fillRect(player.x - 10, player.y + 1, 3, 2);
       ctx.fillRect(player.x + 7, player.y + 1, 3, 2);
 
-      // Update & Draw Particles
       for (let i = particles.length - 1; i >= 0; i -= 1) {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
         p.life -= 1;
-        if (p.life <= 0) {
-          particles.splice(i, 1);
-        } else {
+        if (p.life <= 0) particles.splice(i, 1);
+        else {
           ctx.fillStyle = p.color;
           ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
         }
@@ -282,7 +269,6 @@ function PixelDashMiniGame({ onRewardXp }) {
         </div>
       </div>
 
-      {/* Canvas Arena */}
       <div
         style={{
           position: 'relative',
@@ -316,23 +302,31 @@ function PixelDashMiniGame({ onRewardXp }) {
             }}
           >
             <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '15px', color: '#fde047' }}>
-              {gameState === 'gameover' ? `GAME OVER! SKOR: ${score}` : 'MAIN DEMO MINI-GAME!'}
+              {gameState === 'gameover'
+                ? isId
+                  ? `GAME OVER! SKOR: ${score}`
+                  : `GAME OVER! SCORE: ${score}`
+                : isId
+                ? 'MAIN DEMO MINI-GAME!'
+                : 'PLAY MINI-GAME DEMO!'}
             </div>
             <p style={{ margin: 0, fontSize: '12.5px', color: '#e6dcf0', maxWidth: '390px' }}>
-              Gerakkan <strong>Piko</strong> pakai <strong>WASD / Panah</strong> (atau tombol arah di bawah).
-              Kumpulkan Koin Emas (+10) &amp; Bintang Godot (+30), hindari Bug Merah! Capai skor 50 untuk bonus XP!
+              {isId
+                ? 'Gerakkan Piko pakai WASD / Panah (atau tombol arah di bawah). Kumpulkan Koin Emas (+10) & Bintang Godot (+30), hindari Bug Merah! Capai skor 50 untuk bonus XP & Badge!'
+                : 'Move Piko using WASD / Arrow Keys (or touch buttons below). Collect Gold Coins (+10) & Godot Stars (+30), dodge Red Bugs! Score 50+ to unlock bonus XP & Arcade Badge!'}
             </p>
             <button type="button" className="pixel-btn" onClick={startGame}>
               {gameState === 'gameover' ? <RotateCcw size={15} /> : <Play size={15} />}
-              {gameState === 'gameover' ? 'Main Lagi' : 'Mulai Main'}
+              {gameState === 'gameover' ? (isId ? 'Main Lagi' : 'Play Again') : isId ? 'Mulai Main' : 'Start Game'}
             </button>
           </div>
         )}
       </div>
 
-      {/* On-Screen Touch / Click D-Pad Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
-        <span style={{ fontSize: '11.5px', color: '#b4a2c7', marginRight: '6px' }}>Kontrol Cepat:</span>
+        <span style={{ fontSize: '11.5px', color: '#b4a2c7', marginRight: '6px' }}>
+          {isId ? 'Kontrol Cepat:' : 'Touch Controls:'}
+        </span>
         {[
           { dir: 'left', label: '◀ A' },
           { dir: 'up', label: '▲ W' },
@@ -364,23 +358,27 @@ function PixelDashMiniGame({ onRewardXp }) {
 // ============================================================================
 // MAIN MONITOR APP: GODOT / PROJECT WORKSTATION
 // ============================================================================
-export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
-  const [activeTab, setActiveTab] = useState('projects'); // projects | minigame
-  const [category, setCategory] = useState('Semua');
+export default function ProjectsMonitorApp({ lang = 'id', onOpenApp, onRewardMiniGameXp }) {
+  const isId = lang === 'id';
+  const [activeTab, setActiveTab] = useState('projects');
+  const [category, setCategory] = useState('All');
   const [selectedId, setSelectedId] = useState(PROJECTS[0].id);
   const [previewIdx, setPreviewIdx] = useState(0);
 
   const filtered =
-    category === 'Semua' ? PROJECTS : PROJECTS.filter((p) => p.category === category);
+    category === 'All' ? PROJECTS : PROJECTS.filter((p) => p.category === category);
 
   const selectedProject =
     filtered.find((p) => p.id === selectedId) || filtered[0] || PROJECTS[0];
 
+  const activePreview =
+    selectedProject.galleryPreviews &&
+    selectedProject.galleryPreviews[previewIdx % selectedProject.galleryPreviews.length];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Top DevOS Tab Switcher */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button
             type="button"
             className={`pixel-btn ${activeTab === 'projects' ? '' : 'secondary'}`}
@@ -389,7 +387,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
               setActiveTab('projects');
             }}
           >
-            <Layers size={15} /> Daftar Proyek ({PROJECTS.length})
+            <Layers size={15} /> {isId ? `Daftar Proyek (${PROJECTS.length})` : `Projects (${PROJECTS.length})`}
           </button>
           <button
             type="button"
@@ -399,7 +397,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
               setActiveTab('minigame');
             }}
           >
-            <Gamepad2 size={15} /> Playable Mini-Game ▶
+            <Gamepad2 size={15} /> {isId ? 'Playable Mini-Game ▶' : 'Playable Mini-Game ▶'}
           </button>
         </div>
 
@@ -412,6 +410,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                 onClick={() => {
                   soundEngine.click();
                   setCategory(cat);
+                  setPreviewIdx(0);
                 }}
                 style={{
                   padding: '5px 10px',
@@ -423,7 +422,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                   color: category === cat ? '#d8eeff' : '#c4b3d4',
                 }}
               >
-                {cat}
+                {cat === 'All' ? (isId ? 'Semua' : 'All') : cat}
               </button>
             ))}
           </div>
@@ -431,7 +430,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
       </div>
 
       {activeTab === 'minigame' ? (
-        <PixelDashMiniGame onRewardXp={onRewardMiniGameXp} />
+        <PixelDashMiniGame lang={lang} onRewardXp={onRewardMiniGameXp} />
       ) : (
         <div
           style={{
@@ -464,7 +463,6 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                     background: isSelected ? 'rgba(88, 166, 223, 0.16)' : '#281e36',
                     border: `2px solid ${isSelected ? proj.accent : '#4a385e'}`,
                     color: 'inherit',
-                    transition: 'transform 0.12s ease, border-color 0.15s ease',
                   }}
                 >
                   <div
@@ -485,8 +483,12 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                       <img
                         src={proj.iconImage}
                         alt={proj.title}
-                        className="pixel-canvas"
-                        style={{ width: '44px', height: '44px', objectFit: 'contain' }}
+                        className={proj.category === 'Roblox / 3D' ? '' : 'pixel-canvas'}
+                        style={{
+                          width: proj.category === 'Roblox / 3D' ? '100%' : '44px',
+                          height: proj.category === 'Roblox / 3D' ? '100%' : '44px',
+                          objectFit: proj.category === 'Roblox / 3D' ? 'cover' : 'contain',
+                        }}
                       />
                     ) : (
                       <PixelSpriteCanvas spriteKey={proj.spriteKey} size={42} fps={2.5} />
@@ -495,18 +497,13 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                       <span style={{ fontWeight: 700, fontSize: '14px', color: '#fff5df' }}>{proj.title}</span>
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '10px',
-                          color: proj.accent,
-                          fontWeight: 700,
-                        }}
-                      >
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: proj.accent, fontWeight: 700 }}>
                         {proj.engine}
                       </span>
                     </div>
-                    <div style={{ fontSize: '12px', color: '#bfaecd', marginTop: '2px' }}>{proj.subtitle}</div>
+                    <div style={{ fontSize: '12px', color: '#bfaecd', marginTop: '2px' }}>
+                      {pickLang(proj.subtitle, lang)}
+                    </div>
                     <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginTop: '7px' }}>
                       {proj.tags.map((t) => (
                         <span key={t} className="pixel-tag" style={{ fontSize: '10px', padding: '2px 6px' }}>
@@ -520,7 +517,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
             })}
           </div>
 
-          {/* Right Detailed Project Inspector (Godot Inspector Vibe) */}
+          {/* Right Detailed Project Inspector */}
           {selectedProject && (
             <div
               style={{
@@ -546,16 +543,16 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                   <img
                     src={selectedProject.iconImage}
                     alt={selectedProject.title}
-                    className="pixel-canvas"
-                    style={{ width: '48px', height: '48px', objectFit: 'contain', borderRadius: '8px' }}
+                    className={selectedProject.category === 'Roblox / 3D' ? '' : 'pixel-canvas'}
+                    style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px' }}
                   />
                 ) : (
                   <PixelSpriteCanvas spriteKey={selectedProject.spriteKey} size={48} fps={3} />
                 )}
               </div>
 
-              {/* Real Game Art Showcase for Warisan Rasa */}
-              {selectedProject.galleryPreviews && (
+              {/* Interactive Visual Gallery for Warisan Rasa, AETHERYA, and JULLCOM! */}
+              {activePreview && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div
                     style={{
@@ -566,13 +563,13 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      height: '162px',
+                      height: '172px',
                     }}
                   >
                     <img
-                      src={selectedProject.galleryPreviews[previewIdx % selectedProject.galleryPreviews.length].src}
-                      alt={selectedProject.galleryPreviews[previewIdx % selectedProject.galleryPreviews.length].label}
-                      className="pixel-canvas"
+                      src={activePreview.src}
+                      alt={pickLang(activePreview.label, lang)}
+                      className={activePreview.pixelated ? 'pixel-canvas' : ''}
                       style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                     />
                   </div>
@@ -580,7 +577,7 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                     <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                       {selectedProject.galleryPreviews.map((item, idx) => (
                         <button
-                          key={item.label}
+                          key={idx}
                           type="button"
                           onClick={() => {
                             soundEngine.click();
@@ -591,32 +588,34 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                             borderRadius: '6px',
                             fontSize: '11px',
                             fontWeight: 600,
-                            background: previewIdx === idx ? '#58d68d' : '#261d34',
-                            color: previewIdx === idx ? '#132419' : '#d2c2e0',
+                            background: previewIdx === idx ? selectedProject.accent : '#261d34',
+                            color: previewIdx === idx ? '#16101f' : '#d2c2e0',
                             border: '1px solid #4f3c66',
                           }}
                         >
-                          {item.label}
+                          {pickLang(item.label, lang)}
                         </button>
                       ))}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenApp('aseprite')}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#f5b95b',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        textDecoration: 'underline',
-                      }}
-                    >
-                      Lihat 24 Aset →
-                    </button>
+                    {(selectedProject.id === 'warisan-rasa' || selectedProject.id === 'aetherya') && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenApp('aseprite')}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#f5b95b',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        {isId ? 'Galeri Aset →' : 'Asset Gallery →'}
+                      </button>
+                    )}
                   </div>
 
-                  {selectedProject.dishShowcase && (
+                  {selectedProject.miniIcons && (
                     <div
                       style={{
                         display: 'flex',
@@ -629,15 +628,17 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                         border: '1px solid #443359',
                       }}
                     >
-                      <span style={{ fontSize: '10.5px', color: '#bdaad0', marginRight: '2px' }}>Aset Kuliner:</span>
-                      {selectedProject.dishShowcase.map((dish) => (
+                      <span style={{ fontSize: '10.5px', color: '#bdaad0', marginRight: '2px' }}>
+                        {pickLang(selectedProject.miniIconsLabel, lang)}
+                      </span>
+                      {selectedProject.miniIcons.map((ico) => (
                         <img
-                          key={dish.name}
-                          src={dish.src}
-                          alt={dish.name}
-                          title={dish.name}
+                          key={ico.name}
+                          src={ico.src}
+                          alt={ico.name}
+                          title={ico.name}
                           className="pixel-canvas"
-                          style={{ width: '30px', height: '30px', objectFit: 'contain' }}
+                          style={{ width: '28px', height: '28px', objectFit: 'contain' }}
                         />
                       ))}
                     </div>
@@ -646,25 +647,15 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
               )}
 
               <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.6, color: '#efe5d4' }}>
-                {selectedProject.summary}
+                {pickLang(selectedProject.summary, lang)}
               </p>
 
               <div>
-                <div
-                  style={{
-                    fontFamily: 'var(--font-pixel)',
-                    fontSize: '10px',
-                    color: '#f5b95b',
-                    marginBottom: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
-                >
-                  <Sparkles size={12} /> FITUR &amp; IMPLEMENTASI
+                <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px', color: '#f5b95b', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Sparkles size={12} /> {isId ? 'FITUR & IMPLEMENTASI' : 'KEY HIGHLIGHTS'}
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', lineHeight: 1.55, color: '#d5c6e3' }}>
-                  {selectedProject.highlights.map((h, i) => (
+                  {pickLang(selectedProject.highlights, lang).map((h, i) => (
                     <li key={i} style={{ marginBottom: '4px' }}>
                       {h}
                     </li>
@@ -672,20 +663,9 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                 </ul>
               </div>
 
-              {/* Code Preview Block */}
               <div>
-                <div
-                  style={{
-                    fontFamily: 'var(--font-pixel)',
-                    fontSize: '10px',
-                    color: '#9cd0ff',
-                    marginBottom: '6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
-                >
-                  <Code2 size={12} /> CUPLIKAN KODE / WORKFLOW
+                <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px', color: '#9cd0ff', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <Code2 size={12} /> {isId ? 'CUPLIKAN KODE / WORKFLOW' : 'CODE / WORKFLOW SNIPPET'}
                 </div>
                 <pre
                   style={{
@@ -715,16 +695,12 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                       setActiveTab('minigame');
                     }}
                   >
-                    <Play size={14} /> Mainkan Mini-Game Demo
+                    <Play size={14} /> {isId ? 'Mainkan Mini-Game' : 'Play Mini-Game'}
                   </button>
                 )}
                 {selectedProject.demoUrl === '#open-aseprite' && (
-                  <button
-                    type="button"
-                    className="pixel-btn"
-                    onClick={() => onOpenApp('aseprite')}
-                  >
-                    Buka di Aseprite Studio
+                  <button type="button" className="pixel-btn" onClick={() => onOpenApp('aseprite')}>
+                    {isId ? 'Buka di Aseprite Studio' : 'Open in Aseprite Studio'}
                   </button>
                 )}
                 {selectedProject.liveUrl && (
@@ -735,16 +711,11 @@ export default function ProjectsMonitorApp({ onOpenApp, onRewardMiniGameXp }) {
                     className="pixel-btn secondary"
                     style={{ borderColor: '#58d68d', color: '#a7f3d0' }}
                   >
-                    <ExternalLink size={14} /> Web Portal Game
+                    <ExternalLink size={14} /> {isId ? 'Web Portal Game' : 'Game Web Portal'}
                   </a>
                 )}
-                <a
-                  href={selectedProject.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="pixel-btn secondary"
-                >
-                  <ExternalLink size={14} /> Lihat di GitHub
+                <a href={selectedProject.repoUrl} target="_blank" rel="noreferrer" className="pixel-btn secondary">
+                  <ExternalLink size={14} /> {isId ? 'Lihat di GitHub' : 'View on GitHub'}
                 </a>
               </div>
             </div>

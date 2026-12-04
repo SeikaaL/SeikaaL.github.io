@@ -1,5 +1,5 @@
 // Procedural Web Audio API Sound Engine — Zero external assets required!
-// Produces cozy indie-game sound effects and optional soft lo-fi chord ambience.
+// Includes cozy indie-game SFX, soft Lo-Fi chord loop, and gentle rain ambience.
 
 class CozySoundEngine {
   constructor() {
@@ -7,8 +7,9 @@ class CozySoundEngine {
     this.muted = false;
     this.lofiTimer = null;
     this.lofiPlaying = false;
-    this.rainNode = null;
+    this.rainSource = null;
     this.rainGain = null;
+    this.rainPlaying = false;
     this.chordIndex = 0;
   }
 
@@ -27,8 +28,9 @@ class CozySoundEngine {
 
   setMuted(muted) {
     this.muted = muted;
-    if (muted && this.lofiPlaying) {
-      this.stopLofi();
+    if (muted) {
+      if (this.lofiPlaying) this.stopLofi();
+      if (this.rainPlaying) this.stopRain();
     }
   }
 
@@ -115,9 +117,103 @@ class CozySoundEngine {
     });
   }
 
+  equipDecor() {
+    this.playTone({ freq: 587.33, duration: 0.08, type: 'sine', volume: 0.09, delay: 0 });
+    this.playTone({ freq: 880, duration: 0.14, type: 'triangle', volume: 0.1, delay: 0.07 });
+  }
+
   weatherCycle() {
     this.playTone({ freq: 392, duration: 0.12, type: 'sine', volume: 0.08, delay: 0 });
     this.playTone({ freq: 493.88, duration: 0.15, type: 'sine', volume: 0.08, delay: 0.08 });
+  }
+
+  // Gentle Procedural Rain Ambience (Soft filtered pink noise)
+  startRain() {
+    if (this.muted || this.rainPlaying) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const bufferSize = ctx.sampleRate * 3;
+    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+
+    // Pink-noise filter coefficients for warm natural rain texture
+    let b0 = 0;
+    let b1 = 0;
+    let b2 = 0;
+    let b3 = 0;
+    let b4 = 0;
+    let b5 = 0;
+    let b6 = 0;
+    for (let i = 0; i < bufferSize; i += 1) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+      b6 = white * 0.115926;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = noiseBuffer;
+    source.loop = true;
+
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(320, ctx.currentTime);
+
+    const lowpass = ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(1650, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.065, ctx.currentTime + 0.7);
+
+    source.connect(highpass);
+    highpass.connect(lowpass);
+    lowpass.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+
+    this.rainSource = source;
+    this.rainGain = gain;
+    this.rainPlaying = true;
+  }
+
+  stopRain() {
+    if (!this.rainPlaying) return;
+    const src = this.rainSource;
+    const gain = this.rainGain;
+    this.rainSource = null;
+    this.rainGain = null;
+    this.rainPlaying = false;
+
+    if (this.ctx && gain && src) {
+      const now = this.ctx.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+        window.setTimeout(() => {
+          try {
+            src.stop();
+            src.disconnect();
+          } catch {
+            // ignore already stopped source
+          }
+        }, 380);
+      } catch {
+        try {
+          src.stop();
+        } catch {
+          // ignore
+        }
+      }
+    }
   }
 
   // Gentle procedural Lo-Fi Fender-Rhodes-like warm chord loop
@@ -126,7 +222,6 @@ class CozySoundEngine {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
-    // Cozy jazzy seventh chords (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
     const progression = [
       [174.61, 220.0, 261.63, 329.63],
       [164.81, 196.0, 246.94, 293.66],
@@ -146,7 +241,6 @@ class CozySoundEngine {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      // Slight warm detune for lo-fi tape feel
       osc.frequency.setValueAtTime(freq + (i % 2 === 0 ? 0.4 : -0.3), now);
 
       gain.gain.setValueAtTime(0.0001, now);

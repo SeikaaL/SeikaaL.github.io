@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Code, Cpu, Gamepad2, Palette, Sparkles } from 'lucide-react';
+import { pickLang } from '../../data/i18n';
 import { SKILL_BRANCHES } from '../../data/portfolioData';
 import { soundEngine } from '../../utils/soundEngine';
 
@@ -10,21 +11,29 @@ const BRANCH_ICONS = {
   informatics: Cpu,
 };
 
-export default function SkillsGrimoireApp() {
+export default function SkillsGrimoireApp({ lang = 'id' }) {
+  const isId = lang === 'id';
   const [activeBranchId, setActiveBranchId] = useState(SKILL_BRANCHES[0].id);
   const activeBranch =
     SKILL_BRANCHES.find((b) => b.id === activeBranchId) || SKILL_BRANCHES[0];
 
+  const pipelineSteps = isId
+    ? [
+        { step: '1. Desain Konsep', sub: 'Game Loop & Mekanik', color: '#58d68d' },
+        { step: '2. Aset Aseprite', sub: 'Sprite & Tileset Pixel', color: '#a78bfa' },
+        { step: '3. Rakit di Godot', sub: 'GDScript, Scene & Physics', color: '#58a6df' },
+        { step: '4. Fondasi CS', sub: 'OOP Java & Logika Python', color: '#f5c542' },
+      ]
+    : [
+        { step: '1. Game Design', sub: 'Core Loop & Mechanics', color: '#58d68d' },
+        { step: '2. Aseprite Art', sub: 'Sprites & Pixel Tilesets', color: '#a78bfa' },
+        { step: '3. Build in Godot', sub: 'GDScript, Scenes & Physics', color: '#58a6df' },
+        { step: '4. CS Foundations', sub: 'Java OOP & Python Tooling', color: '#f5c542' },
+      ];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Skill Branch Tabs */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
-          gap: '10px',
-        }}
-      >
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '10px' }}>
         {SKILL_BRANCHES.map((branch) => {
           const Icon = BRANCH_ICONS[branch.id] || Sparkles;
           const isActive = branch.id === activeBranch.id;
@@ -47,7 +56,6 @@ export default function SkillsGrimoireApp() {
                 border: `2px solid ${isActive ? branch.color : '#4b3961'}`,
                 color: 'inherit',
                 boxShadow: isActive ? `0 4px 16px ${branch.color}30` : 'none',
-                transition: 'transform 0.12s ease, border-color 0.15s ease',
               }}
             >
               <div
@@ -74,7 +82,6 @@ export default function SkillsGrimoireApp() {
         })}
       </div>
 
-      {/* Selected Branch Mastery Panel */}
       <div
         style={{
           padding: '16px',
@@ -92,28 +99,21 @@ export default function SkillsGrimoireApp() {
               {activeBranch.title.toUpperCase()}
             </div>
             <div style={{ fontSize: '12.5px', color: '#d7c8e6', marginTop: '4px', maxWidth: '680px' }}>
-              {activeBranch.description}
+              {pickLang(activeBranch.description, lang)}
             </div>
           </div>
           <span
             className="pixel-tag"
             style={{ borderColor: activeBranch.color, color: activeBranch.color, fontFamily: 'var(--font-pixel)', fontSize: '10px' }}
           >
-            {activeBranch.subtitle}
+            {pickLang(activeBranch.subtitle, lang)}
           </span>
         </div>
 
-        {/* RPG Skill Nodes */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-            gap: '12px',
-          }}
-        >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
           {activeBranch.nodes.map((node, index) => (
             <div
-              key={node.name}
+              key={index}
               style={{
                 padding: '13px',
                 borderRadius: '11px',
@@ -132,52 +132,28 @@ export default function SkillsGrimoireApp() {
                   {node.level}%
                 </span>
               </div>
-              <div style={{ fontWeight: 700, fontSize: '14px', color: '#fff5df' }}>{node.name}</div>
-              <div style={{ height: '7px', borderRadius: '99px', background: '#161020', overflow: 'hidden' }}>
-                <div
-                  style={{
-                    width: `${node.level}%`,
-                    height: '100%',
-                    background: activeBranch.color,
-                    borderRadius: '99px',
-                  }}
-                />
+              <div style={{ fontWeight: 700, fontSize: '14px', color: '#fff5df' }}>
+                {pickLang(node.name, lang)}
               </div>
-              <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: '#cab8da' }}>{node.summary}</p>
+              <div style={{ height: '7px', borderRadius: '99px', background: '#161020', overflow: 'hidden' }}>
+                <div style={{ width: `${node.level}%`, height: '100%', background: activeBranch.color, borderRadius: '99px' }} />
+              </div>
+              <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.5, color: '#cab8da' }}>
+                {pickLang(node.summary, lang)}
+              </p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Indie Game Dev Workflow Pipeline Visual */}
-      <div
-        style={{
-          padding: '14px 16px',
-          borderRadius: '12px',
-          background: '#281e36',
-          border: '1.5px solid #4d3b63',
-        }}
-      >
+      <div style={{ padding: '14px 16px', borderRadius: '12px', background: '#281e36', border: '1.5px solid #4d3b63' }}>
         <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10.5px', color: '#f5b95b', marginBottom: '10px' }}>
-          ⚙ ALUR KERJA INDIE GAME DEV SAYA
+          ⚙ {isId ? 'ALUR KERJA INDIE GAME DEV SAYA' : 'MY INDIE GAME DEV PIPELINE'}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {[
-            { step: '1. Desain Konsep', sub: 'Game Loop & Mekanik', color: '#58d68d' },
-            { step: '2. Aset Aseprite', sub: 'Sprite 16x16 & Tileset', color: '#a78bfa' },
-            { step: '3. Rakit di Godot', sub: 'GDScript, Scene & Physics', color: '#58a6df' },
-            { step: '4. Fondasi CS', sub: 'OOP Java & Logika Python', color: '#f5c542' },
-          ].map((item, idx, arr) => (
+          {pipelineSteps.map((item, idx, arr) => (
             <div key={item.step} style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 160px' }}>
-              <div
-                style={{
-                  flex: 1,
-                  padding: '9px 11px',
-                  borderRadius: '9px',
-                  background: '#1b1426',
-                  border: `1.5px solid ${item.color}66`,
-                }}
-              >
+              <div style={{ flex: 1, padding: '9px 11px', borderRadius: '9px', background: '#1b1426', border: `1.5px solid ${item.color}66` }}>
                 <div style={{ fontWeight: 700, fontSize: '12.5px', color: item.color }}>{item.step}</div>
                 <div style={{ fontSize: '11px', color: '#cbbad9', marginTop: '2px' }}>{item.sub}</div>
               </div>

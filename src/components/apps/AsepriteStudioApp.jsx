@@ -13,10 +13,19 @@ import {
   Trash2,
 } from 'lucide-react';
 import PixelSpriteCanvas from '../PixelSpriteCanvas';
+import { pickLang } from '../../data/i18n';
 import { PIXEL_PALETTE, PIXEL_SPRITES, WARISAN_RASA_ASSETS } from '../../data/portfolioData';
+import { loadSavedPixelGrid, savePixelGrid } from '../../utils/simStorage';
 import { soundEngine } from '../../utils/soundEngine';
 
-const WARISAN_CATEGORIES = ['Semua', 'Kuliner Nusantara', 'Karakter & Hewan', 'Dunia & Bangunan', 'UI & Branding'];
+const ASSET_CATEGORIES = [
+  'All',
+  'Kuliner Nusantara',
+  'Karakter & Hewan',
+  'Dunia & Bangunan',
+  'AETHERYA RPG',
+  'UI & Branding',
+];
 
 const EDITOR_COLORS = [
   '#1c1624',
@@ -38,21 +47,20 @@ const EDITOR_COLORS = [
 ];
 
 function matrixToGrid(frame) {
-  return frame.map((row) =>
-    row.split('').map((ch) => PIXEL_PALETTE[ch] || null)
-  );
+  return frame.map((row) => row.split('').map((ch) => PIXEL_PALETTE[ch] || null));
 }
 
 function createEmptyGrid() {
   return Array.from({ length: 16 }, () => Array.from({ length: 16 }, () => null));
 }
 
-export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
+export default function AsepriteStudioApp({ lang = 'id', onFirstPixelDrawn }) {
+  const isId = lang === 'id';
   const spriteList = useMemo(() => Object.values(PIXEL_SPRITES), []);
-  const [mode, setMode] = useState('warisan'); // warisan | gallery | editor
+  const [mode, setMode] = useState('warisan');
 
-  // Warisan Rasa Real Assets Inspector State
-  const [wrCategory, setWrCategory] = useState('Semua');
+  // Game Assets Inspector state
+  const [wrCategory, setWrCategory] = useState('All');
   const [selectedWrId, setSelectedWrId] = useState(WARISAN_RASA_ASSETS[0].id);
   const [wrZoom, setWrZoom] = useState(100);
   const [sheetFrameMode, setSheetFrameMode] = useState(true);
@@ -66,8 +74,10 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
   const [zoom, setZoom] = useState(176);
   const [manualFrame, setManualFrame] = useState(0);
 
-  // Interactive 16x16 Aseprite Editor state
-  const [grid, setGrid] = useState(() => matrixToGrid(PIXEL_SPRITES.slime.frames[0]));
+  // Interactive 16x16 Aseprite Editor state (auto-loaded from localStorage!)
+  const [grid, setGrid] = useState(
+    () => loadSavedPixelGrid() || matrixToGrid(PIXEL_SPRITES.slime.frames[0])
+  );
   const [activeColor, setActiveColor] = useState('#4ade80');
   const [tool, setTool] = useState('pencil');
   const [mirrorX, setMirrorX] = useState(false);
@@ -77,7 +87,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
 
   const filteredWrAssets = useMemo(
     () =>
-      wrCategory === 'Semua'
+      wrCategory === 'All'
         ? WARISAN_RASA_ASSETS
         : WARISAN_RASA_ASSETS.filter((a) => a.category === wrCategory),
     [wrCategory]
@@ -93,6 +103,11 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
     }, 650);
     return () => window.clearInterval(timer);
   }, [sheetAutoPlay, selectedWrAsset]);
+
+  // Auto-save custom pixel art canvas to localStorage
+  useEffect(() => {
+    savePixelGrid(grid);
+  }, [grid]);
 
   const selectedSprite = PIXEL_SPRITES[selectedKey] || spriteList[0];
 
@@ -112,9 +127,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
       const next = prev.map((row) => [...row]);
       const val = tool === 'eraser' ? null : activeColor;
       next[r][c] = val;
-      if (mirrorX) {
-        next[r][15 - c] = val;
-      }
+      if (mirrorX) next[r][15 - c] = val;
       return next;
     });
     soundEngine.pixelPaint();
@@ -166,7 +179,8 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
               setMode('warisan');
             }}
           >
-            <ImageIcon size={14} /> Aset Warisan Rasa ({WARISAN_RASA_ASSETS.length})
+            <ImageIcon size={14} />{' '}
+            {isId ? `Aset Game Asli (${WARISAN_RASA_ASSETS.length})` : `Real Game Assets (${WARISAN_RASA_ASSETS.length})`}
           </button>
           <button
             type="button"
@@ -186,23 +200,20 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
               setMode('editor');
             }}
           >
-            <Paintbrush size={14} /> Kanvas Gambar 16×16
+            <Paintbrush size={14} /> {isId ? 'Kanvas Gambar 16×16' : '16×16 Pixel Canvas'}
           </button>
         </div>
 
         <span className="pixel-tag" style={{ color: '#c4b5fd', borderColor: '#7c3aed' }}>
-          Aseprite-Style Inspector • Pixel Perfect
+          Aseprite-Style Inspector • Auto-Save
         </span>
       </div>
 
-      {/* ================================================================
-          TAB 1: KOLEKSI ASET ASLI GAME WARISAN RASA (24 PNG PIXEL ART)
-         ================================================================ */}
+      {/* TAB 1: REAL GAME ASSETS (WARISAN RASA + AETHERYA) */}
       {mode === 'warisan' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {/* Category Filter Chips */}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {WARISAN_CATEGORIES.map((cat) => (
+            {ASSET_CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -222,20 +233,12 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                   color: wrCategory === cat ? '#ffe4ad' : '#c4b3d4',
                 }}
               >
-                {cat}
+                {cat === 'All' ? (isId ? 'Semua' : 'All') : cat}
               </button>
             ))}
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '16px',
-              alignItems: 'start',
-            }}
-          >
-            {/* Left Thumbnail Asset Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', alignItems: 'start' }}>
             <div
               style={{
                 display: 'grid',
@@ -301,22 +304,11 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                           src={asset.src}
                           alt={asset.name}
                           className="pixel-canvas"
-                          style={{
-                            maxWidth: '100%',
-                            maxHeight: '100%',
-                            objectFit: 'contain',
-                          }}
+                          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                         />
                       )}
                     </div>
-                    <div
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        color: active ? '#ffe8b8' : '#e8ddf2',
-                        lineHeight: 1.25,
-                      }}
-                    >
+                    <div style={{ fontSize: '11px', fontWeight: 600, color: active ? '#ffe8b8' : '#e8ddf2', lineHeight: 1.25 }}>
                       {asset.name}
                     </div>
                   </button>
@@ -324,7 +316,6 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
               })}
             </div>
 
-            {/* Right Aseprite Inspector Stage */}
             <div
               style={{
                 padding: '15px',
@@ -336,7 +327,6 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 gap: '12px',
               }}
             >
-              {/* Checkered Pixel Canvas Preview */}
               <div
                 style={{
                   minHeight: '235px',
@@ -358,7 +348,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 {isMultiFramePortrait && sheetFrameMode ? (
                   <div
                     role="img"
-                    aria-label={`${selectedWrAsset.name} — ${selectedWrAsset.frameLabels?.[sheetFrameIdx] || ''}`}
+                    aria-label={selectedWrAsset.name}
                     style={{
                       width: `${Math.round(160 * (wrZoom / 100))}px`,
                       height: `${Math.round(160 * (wrZoom / 100))}px`,
@@ -385,7 +375,6 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 )}
               </div>
 
-              {/* Expression Frame Controls (when inspecting Raka / Mbah Wati 7-frame sheets) */}
               {isMultiFramePortrait && (
                 <div
                   style={{
@@ -406,7 +395,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                         style={{ padding: '4px 9px', fontSize: '11px' }}
                         onClick={() => setSheetFrameMode(true)}
                       >
-                        Per Ekspresi
+                        {isId ? 'Per Ekspresi' : 'Single Frame'}
                       </button>
                       <button
                         type="button"
@@ -428,7 +417,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                         onClick={() => setSheetAutoPlay((p) => !p)}
                       >
                         {sheetAutoPlay ? <Pause size={12} /> : <Play size={12} />}
-                        {sheetAutoPlay ? 'Pause' : 'Animasi'}
+                        {sheetAutoPlay ? 'Pause' : isId ? 'Animasi' : 'Animate'}
                       </button>
                     )}
                   </div>
@@ -462,7 +451,6 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 </div>
               )}
 
-              {/* Zoom + Metadata Bar */}
               <div
                 style={{
                   display: 'flex',
@@ -503,7 +491,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                   </span>
                 </div>
                 <p style={{ margin: '6px 0 0 0', fontSize: '12.5px', lineHeight: 1.55, color: '#cfc0de' }}>
-                  {selectedWrAsset.description}
+                  {pickLang(selectedWrAsset.description, lang)}
                 </p>
               </div>
             </div>
@@ -511,18 +499,9 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
         </div>
       )}
 
-      {/* ================================================================
-          TAB 2: SPRITE 16x16 ANIMATED SHOWCASE
-         ================================================================ */}
+      {/* TAB 2: SPRITE 16x16 ANIMATED SHOWCASE */}
       {mode === 'gallery' && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-            gap: '16px',
-            alignItems: 'start',
-          }}
-        >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: '16px', alignItems: 'start' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {spriteList.map((spr) => {
               const active = spr.id === selectedSprite.id;
@@ -662,25 +641,11 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11.5px', color: '#cab8db' }}>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   FPS: {fps}
-                  <input
-                    type="range"
-                    min="1"
-                    max="8"
-                    value={fps}
-                    onChange={(e) => setFps(Number(e.target.value))}
-                    style={{ width: '64px', accentColor: '#a78bfa' }}
-                  />
+                  <input type="range" min="1" max="8" value={fps} onChange={(e) => setFps(Number(e.target.value))} style={{ width: '64px', accentColor: '#a78bfa' }} />
                 </label>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   Zoom
-                  <input
-                    type="range"
-                    min="96"
-                    max="210"
-                    value={zoom}
-                    onChange={(e) => setZoom(Number(e.target.value))}
-                    style={{ width: '64px', accentColor: '#f5b95b' }}
-                  />
+                  <input type="range" min="96" max="210" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} style={{ width: '64px', accentColor: '#f5b95b' }} />
                 </label>
               </div>
             </div>
@@ -691,11 +656,12 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 <span style={{ fontSize: '11.5px', color: '#a78bfa', fontWeight: 500 }}>({selectedSprite.tool})</span>
               </div>
               <p style={{ margin: '5px 0 10px 0', fontSize: '12.5px', lineHeight: 1.55, color: '#cfc0de' }}>
-                {selectedSprite.description}
+                {pickLang(selectedSprite.description, lang)}
               </p>
-
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '11px', color: '#a693ba', marginRight: '4px' }}>Palet Warna:</span>
+                <span style={{ fontSize: '11px', color: '#a693ba', marginRight: '4px' }}>
+                  {isId ? 'Palet Warna:' : 'Palette:'}
+                </span>
                 {extractedColors.map((hex) => (
                   <span
                     key={hex}
@@ -721,23 +687,16 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 setMode('editor');
               }}
             >
-              <Paintbrush size={14} /> Edit Sprite Ini di Kanvas 16×16
+              <Paintbrush size={14} /> {isId ? 'Edit Sprite Ini di Kanvas 16×16' : 'Edit Sprite in 16×16 Canvas'}
             </button>
           </div>
         </div>
       )}
 
-      {/* ================================================================
-          TAB 3: INTERACTIVE 16x16 MINI ASEPRITE PIXEL CANVAS
-         ================================================================ */}
+      {/* TAB 3: INTERACTIVE 16x16 PIXEL CANVAS WITH AUTO-SAVE */}
       {mode === 'editor' && (
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '16px',
-            alignItems: 'start',
-          }}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', alignItems: 'start' }}
           onMouseUp={() => setIsDrawing(false)}
           onMouseLeave={() => setIsDrawing(false)}
         >
@@ -789,8 +748,10 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 ))
               )}
             </div>
-            <div style={{ fontSize: '11.5px', color: '#bdaad1' }}>
-              Klik atau seret di kanvas 16×16 untuk menggambar pixel art-mu sendiri!
+            <div style={{ fontSize: '11.5px', color: '#bdaad1', textAlign: 'center' }}>
+              {isId
+                ? 'Klik atau seret di kanvas 16×16! Karyamu otomatis tersimpan di browser.'
+                : 'Click or drag to paint on the 16×16 canvas! Your artwork auto-saves locally.'}
             </div>
           </div>
 
@@ -810,36 +771,16 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                 TOOLS
               </div>
               <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className={`pixel-btn ${tool === 'pencil' ? '' : 'secondary'}`}
-                  style={{ padding: '6px 11px', fontSize: '12px' }}
-                  onClick={() => setTool('pencil')}
-                >
-                  <Paintbrush size={13} /> Pensil
+                <button type="button" className={`pixel-btn ${tool === 'pencil' ? '' : 'secondary'}`} style={{ padding: '6px 11px', fontSize: '12px' }} onClick={() => setTool('pencil')}>
+                  <Paintbrush size={13} /> {isId ? 'Pensil' : 'Pencil'}
                 </button>
-                <button
-                  type="button"
-                  className={`pixel-btn ${tool === 'eraser' ? '' : 'secondary'}`}
-                  style={{ padding: '6px 11px', fontSize: '12px' }}
-                  onClick={() => setTool('eraser')}
-                >
-                  <Eraser size={13} /> Hapus
+                <button type="button" className={`pixel-btn ${tool === 'eraser' ? '' : 'secondary'}`} style={{ padding: '6px 11px', fontSize: '12px' }} onClick={() => setTool('eraser')}>
+                  <Eraser size={13} /> {isId ? 'Hapus' : 'Eraser'}
                 </button>
-                <button
-                  type="button"
-                  className={`pixel-btn ${mirrorX ? '' : 'secondary'}`}
-                  style={{ padding: '6px 11px', fontSize: '12px' }}
-                  onClick={() => setMirrorX((m) => !m)}
-                >
+                <button type="button" className={`pixel-btn ${mirrorX ? '' : 'secondary'}`} style={{ padding: '6px 11px', fontSize: '12px' }} onClick={() => setMirrorX((m) => !m)}>
                   <FlipHorizontal2 size={13} /> Mirror X
                 </button>
-                <button
-                  type="button"
-                  className={`pixel-btn ${showGrid ? '' : 'secondary'}`}
-                  style={{ padding: '6px 11px', fontSize: '12px' }}
-                  onClick={() => setShowGrid((g) => !g)}
-                >
+                <button type="button" className={`pixel-btn ${showGrid ? '' : 'secondary'}`} style={{ padding: '6px 11px', fontSize: '12px' }} onClick={() => setShowGrid((g) => !g)}>
                   <Grid size={13} /> Grid
                 </button>
               </div>
@@ -847,14 +788,14 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
 
             <div>
               <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10.5px', color: '#c4b5fd', marginBottom: '8px' }}>
-                PALET COZY (16 WARNA)
+                {isId ? 'PALET COZY (16 WARNA)' : 'COZY PALETTE (16 COLORS)'}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '6px' }}>
                 {EDITOR_COLORS.map((hex) => (
                   <button
                     key={hex}
                     type="button"
-                    aria-label={`Pilih warna ${hex}`}
+                    aria-label={hex}
                     onClick={() => {
                       soundEngine.click();
                       setTool('pencil');
@@ -864,10 +805,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                       aspectRatio: '1 / 1',
                       borderRadius: '6px',
                       background: hex,
-                      border:
-                        activeColor === hex && tool === 'pencil'
-                          ? '3px solid #fff5df'
-                          : '2px solid rgba(0,0,0,0.45)',
+                      border: activeColor === hex && tool === 'pencil' ? '3px solid #fff5df' : '2px solid rgba(0,0,0,0.45)',
                       transform: activeColor === hex && tool === 'pencil' ? 'scale(1.1)' : 'scale(1)',
                     }}
                   />
@@ -877,17 +815,11 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
 
             <div>
               <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10.5px', color: '#58d68d', marginBottom: '8px' }}>
-                MUAT PRESET SPRITE
+                {isId ? 'MUAT PRESET SPRITE' : 'LOAD SPRITE PRESET'}
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {Object.values(PIXEL_SPRITES).map((spr) => (
-                  <button
-                    key={spr.id}
-                    type="button"
-                    className="pixel-btn secondary"
-                    style={{ padding: '5px 9px', fontSize: '11.5px' }}
-                    onClick={() => loadPreset(spr.id)}
-                  >
+                  <button key={spr.id} type="button" className="pixel-btn secondary" style={{ padding: '5px 9px', fontSize: '11.5px' }} onClick={() => loadPreset(spr.id)}>
                     {spr.name.split(' ')[0]}
                   </button>
                 ))}
@@ -906,7 +838,7 @@ export default function AsepriteStudioApp({ onFirstPixelDrawn }) {
                   setGrid(createEmptyGrid());
                 }}
               >
-                <Trash2 size={14} /> Bersihkan
+                <Trash2 size={14} /> {isId ? 'Bersihkan' : 'Clear'}
               </button>
             </div>
           </div>

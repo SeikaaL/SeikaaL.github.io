@@ -1,8 +1,11 @@
-import { GraduationCap, MapPin, Sparkles, Star } from 'lucide-react';
+import { FileText, GraduationCap, MapPin, Sparkles, Star } from 'lucide-react';
 import PixelSpriteCanvas from '../PixelSpriteCanvas';
+import { pickLang } from '../../data/i18n';
 import { PROFILE } from '../../data/portfolioData';
 
-export default function ProfilePinboardApp({ onOpenApp }) {
+export default function ProfilePinboardApp({ lang = 'id', onOpenApp }) {
+  const isId = lang === 'id';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
       {/* Top Character Sheet Banner */}
@@ -55,7 +58,7 @@ export default function ProfilePinboardApp({ onOpenApp }) {
               </span>
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#9cd0ff', marginTop: '4px' }}>
-              {PROFILE.role}
+              {pickLang(PROFILE.role, lang)}
             </div>
             <div
               style={{
@@ -69,7 +72,7 @@ export default function ProfilePinboardApp({ onOpenApp }) {
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <GraduationCap size={14} color="#58d68d" /> {PROFILE.university}
+                <GraduationCap size={14} color="#58d68d" /> {pickLang(PROFILE.university, lang)}
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                 <MapPin size={13} color="#f472b6" /> {PROFILE.location}
@@ -80,9 +83,9 @@ export default function ProfilePinboardApp({ onOpenApp }) {
 
         {/* Quick 4-Card Summary Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-          {PROFILE.highlights.map((item) => (
+          {PROFILE.highlights.map((item, idx) => (
             <div
-              key={item.label}
+              key={idx}
               style={{
                 padding: '9px 11px',
                 borderRadius: '10px',
@@ -90,9 +93,9 @@ export default function ProfilePinboardApp({ onOpenApp }) {
                 border: '1.5px solid #4d3b62',
               }}
             >
-              <div style={{ fontSize: '10.5px', color: '#b4a0c7' }}>{item.label}</div>
+              <div style={{ fontSize: '10.5px', color: '#b4a0c7' }}>{pickLang(item.label, lang)}</div>
               <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '11.5px', color: '#fde08d', marginTop: '3px' }}>
-                {item.value}
+                {pickLang(item.value, lang)}
               </div>
             </div>
           ))}
@@ -131,9 +134,11 @@ export default function ProfilePinboardApp({ onOpenApp }) {
                 gap: '6px',
               }}
             >
-              <Sparkles size={14} /> TENTANG SAYA
+              <Sparkles size={14} /> {isId ? 'TENTANG SAYA' : 'ABOUT ME'}
             </h3>
-            <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.65, color: '#efe4d3' }}>{PROFILE.bio}</p>
+            <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.65, color: '#efe4d3' }}>
+              {pickLang(PROFILE.bio, lang)}
+            </p>
           </div>
 
           <div
@@ -147,15 +152,15 @@ export default function ProfilePinboardApp({ onOpenApp }) {
               color: '#ffe8bd',
             }}
           >
-            {PROFILE.motto}
+            {pickLang(PROFILE.motto, lang)}
           </div>
 
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="button" className="pixel-btn" onClick={() => onOpenApp('projects')}>
-              Lihat Proyek &amp; Mini-Game
+              {isId ? 'Lihat Proyek & Mini-Game' : 'Projects & Mini-Game'}
             </button>
-            <button type="button" className="pixel-btn secondary" onClick={() => onOpenApp('aseprite')}>
-              Galeri 24 Aset Warisan Rasa
+            <button type="button" className="pixel-btn secondary" onClick={() => onOpenApp('cv')}>
+              <FileText size={14} /> {isId ? 'CV Ringkas / PDF' : 'Quick CV / PDF'}
             </button>
           </div>
 
@@ -182,10 +187,10 @@ export default function ProfilePinboardApp({ onOpenApp }) {
               />
               <div>
                 <div style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px', color: '#58d68d' }}>
-                  RILIS TERBARU: WARISAN RASA v1.1.0
+                  {isId ? 'RILIS TERBARU: WARISAN RASA v1.1.0' : 'LATEST RELEASE: WARISAN RASA v1.1.0'}
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#cbbad9' }}>
-                  2D Pixel Art RPG Nusantara (Godot 4 &amp; Aseprite)
+                  {isId ? '2D Pixel Art RPG Nusantara (Godot 4 & Aseprite)' : '2D Pixel Art Nusantara RPG (Godot 4 & Aseprite)'}
                 </div>
               </div>
             </div>
@@ -223,41 +228,19 @@ export default function ProfilePinboardApp({ onOpenApp }) {
               gap: '6px',
             }}
           >
-            <Star size={14} /> ATRIBUT KARAKTER DEV
+            <Star size={14} /> {isId ? 'ATRIBUT KARAKTER DEV' : 'DEVELOPER ATTRIBUTES'}
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {PROFILE.stats.map((stat) => (
-              <div key={stat.label}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: '12.5px',
-                    marginBottom: '4px',
-                  }}
-                >
-                  <span style={{ color: '#f4ead9', fontWeight: 600 }}>{stat.label}</span>
+            {PROFILE.stats.map((stat, idx) => (
+              <div key={idx}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', marginBottom: '4px' }}>
+                  <span style={{ color: '#f4ead9', fontWeight: 600 }}>{pickLang(stat.label, lang)}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', color: stat.color, fontWeight: 700 }}>
                     {stat.value}/100
                   </span>
                 </div>
-                <div
-                  style={{
-                    height: '9px',
-                    borderRadius: '99px',
-                    background: '#171020',
-                    border: '1px solid #3f2f52',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${stat.value}%`,
-                      height: '100%',
-                      background: stat.color,
-                      borderRadius: '99px',
-                    }}
-                  />
+                <div style={{ height: '9px', borderRadius: '99px', background: '#171020', border: '1px solid #3f2f52', overflow: 'hidden' }}>
+                  <div style={{ width: `${stat.value}%`, height: '100%', background: stat.color, borderRadius: '99px' }} />
                 </div>
               </div>
             ))}
@@ -275,18 +258,12 @@ export default function ProfilePinboardApp({ onOpenApp }) {
         }}
       >
         <h3 style={{ margin: '0 0 12px 0', fontFamily: 'var(--font-pixel)', fontSize: '12px', color: '#a78bfa' }}>
-          📜 PERJALANAN QUEST KULIAH & GAME DEV
+          📜 {isId ? 'PERJALANAN QUEST KULIAH & GAME DEV' : 'ACADEMIC & GAME DEV QUEST LOG'}
         </h3>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-            gap: '12px',
-          }}
-        >
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '12px' }}>
           {PROFILE.journey.map((step, idx) => (
             <div
-              key={step.period}
+              key={idx}
               style={{
                 padding: '13px',
                 borderRadius: '10px',
@@ -296,17 +273,17 @@ export default function ProfilePinboardApp({ onOpenApp }) {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px', color: '#f5b95b' }}>
-                  {step.period}
+                  {pickLang(step.period, lang)}
                 </span>
                 <span className="pixel-tag" style={{ fontSize: '10px', color: '#d7c7e8' }}>
                   {step.tag}
                 </span>
               </div>
               <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#fff5df', marginTop: '6px' }}>
-                {step.title}
+                {pickLang(step.title, lang)}
               </div>
               <p style={{ margin: '6px 0 10px 0', fontSize: '12.5px', lineHeight: 1.5, color: '#cbbad9' }}>
-                {step.desc}
+                {pickLang(step.desc, lang)}
               </p>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {step.tools.map((tool) => (

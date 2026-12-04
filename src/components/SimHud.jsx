@@ -3,11 +3,14 @@ import {
   CheckCircle2,
   CloudRain,
   Compass,
+  FileText,
   FolderCode,
+  Globe,
   Heart,
   Mail,
   Moon,
   Palette,
+  Sparkles,
   Sun,
   Trophy,
   User,
@@ -16,17 +19,11 @@ import {
   Zap,
 } from 'lucide-react';
 import PixelSpriteCanvas from './PixelSpriteCanvas';
+import { pickLang, UI_TEXT } from '../data/i18n';
 import { INITIAL_QUESTS, PROFILE } from '../data/portfolioData';
 
-const HOTBAR_ITEMS = [
-  { id: 'profile', keyNum: '1', label: 'Profil', questId: 'inspect_profile', icon: User, color: '#f5b95b' },
-  { id: 'projects', keyNum: '2', label: 'Proyek', questId: 'inspect_projects', icon: FolderCode, color: '#58a6df' },
-  { id: 'skills', keyNum: '3', label: 'Skills', questId: 'inspect_skills', icon: BookOpen, color: '#58d68d' },
-  { id: 'aseprite', keyNum: '4', label: 'Aseprite', questId: 'try_aseprite', icon: Palette, color: '#a78bfa' },
-  { id: 'contact', keyNum: '5', label: 'Kontak', questId: 'open_contact', icon: Mail, color: '#f472b6' },
-];
-
 export default function SimHud({
+  lang = 'id',
   energy,
   moodStat,
   xp,
@@ -39,44 +36,54 @@ export default function SimHud({
   activeApp,
   dialogue,
   toast,
+  onToggleLang,
   onToggleQuestLog,
   onCycleWeather,
   onToggleMute,
   onOpenApp,
   onCycleQuote,
 }) {
+  const ui = UI_TEXT[lang] || UI_TEXT.id;
   const maxXp = 125;
   const xpPercent = Math.min(100, Math.round((xp / maxXp) * 100));
   const questsDoneCount = completedQuests.length;
   const totalQuests = INITIAL_QUESTS.length;
 
   const WeatherIcon = weather === 'sunset' ? Sun : weather === 'night' ? Moon : CloudRain;
-  const weatherLabel = weather === 'sunset' ? 'Sore' : weather === 'night' ? 'Malam' : 'Hujan';
+  const weatherLabel = ui.weatherLabels[weather] || weather;
+
+  const hotbarItems = [
+    { id: 'profile', keyNum: '1', label: ui.hotbar.profile, questId: 'inspect_profile', icon: User, color: '#f5b95b' },
+    { id: 'projects', keyNum: '2', label: ui.hotbar.projects, questId: 'inspect_projects', icon: FolderCode, color: '#58a6df' },
+    { id: 'skills', keyNum: '3', label: ui.hotbar.skills, questId: 'inspect_skills', icon: BookOpen, color: '#58d68d' },
+    { id: 'aseprite', keyNum: '4', label: ui.hotbar.aseprite, questId: 'try_aseprite', icon: Palette, color: '#a78bfa' },
+    { id: 'contact', keyNum: '5', label: ui.hotbar.contact, questId: 'open_contact', icon: Mail, color: '#f472b6' },
+    { id: 'cv', keyNum: '6', label: ui.cvBtn, questId: null, icon: FileText, color: '#fde047' },
+  ];
 
   return (
     <>
       {/* TOP RPG SIMULATION HUD BAR */}
       <header className="hud-top">
-        {/* Player Badge + XP + Live Sim Bars */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="hud-left" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <button
             type="button"
             onClick={() => onOpenApp('profile')}
-            className="hud-card"
+            className="hud-card hud-profile"
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
-              padding: '6px 12px 6px 8px',
+              gap: '9px',
+              padding: '5px 11px 5px 7px',
               color: 'inherit',
               textAlign: 'left',
             }}
-            title="Klik untuk membuka Profil & Character Sheet"
+            title={ui.hotspots.pinboard}
           >
             <div
               style={{
-                width: '40px',
-                height: '40px',
+                width: '38px',
+                height: '38px',
                 borderRadius: '9px',
                 background: '#382a4c',
                 border: '2px solid #e6b873',
@@ -86,7 +93,7 @@ export default function SimHud({
                 flexShrink: 0,
               }}
             >
-              <PixelSpriteCanvas spriteKey="godotBot" size={32} fps={2} />
+              <PixelSpriteCanvas spriteKey="godotBot" size={30} fps={2} />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -108,13 +115,12 @@ export default function SimHud({
                 </span>
               </div>
               <div style={{ fontSize: '11px', color: '#cbb9dc', marginTop: '1px' }}>
-                TI Sem 3 • Indie Game Dev
+                {ui.subtitleBadge}
               </div>
-              {/* Compact XP Progress */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
                 <div
                   style={{
-                    width: '92px',
+                    width: '88px',
                     height: '6px',
                     borderRadius: '99px',
                     background: '#171020',
@@ -132,38 +138,28 @@ export default function SimHud({
                   />
                 </div>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', color: '#a8c6ed' }}>
-                  {xp}/{maxXp} XP
+                  {xp} XP
                 </span>
               </div>
             </div>
           </button>
 
-          {/* Energy & Mood Sim Stats */}
+          {/* Energy & Mood Sim Bars */}
           <div
             className="hud-card hud-stats-group"
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '14px',
-              padding: '8px 13px',
+              gap: '13px',
+              padding: '7px 12px',
             }}
           >
-            <div style={{ minWidth: '102px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '11px',
-                  marginBottom: '4px',
-                }}
-              >
+            <div style={{ minWidth: '94px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', marginBottom: '4px' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#fde047' }}>
-                  <Zap size={12} /> Energi
+                  <Zap size={12} /> {ui.energy}
                 </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: '#e9dff2' }}>
-                  {energy}%
-                </span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: '#e9dff2' }}>{energy}%</span>
               </div>
               <div style={{ height: '7px', borderRadius: '99px', background: '#171020', overflow: 'hidden' }}>
                 <div
@@ -177,22 +173,12 @@ export default function SimHud({
               </div>
             </div>
 
-            <div style={{ minWidth: '102px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '11px',
-                  marginBottom: '4px',
-                }}
-              >
+            <div style={{ minWidth: '94px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', marginBottom: '4px' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#f472b6' }}>
-                  <Heart size={12} /> Mood
+                  <Heart size={12} /> {ui.mood}
                 </span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: '#e9dff2' }}>
-                  {moodStat}%
-                </span>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: '#e9dff2' }}>{moodStat}%</span>
               </div>
               <div style={{ height: '7px', borderRadius: '99px', background: '#171020', overflow: 'hidden' }}>
                 <div
@@ -208,32 +194,64 @@ export default function SimHud({
           </div>
         </div>
 
-        {/* Right Controls: Weather, Audio, Quests */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button type="button" className="hud-pill-btn" onClick={onCycleWeather} title="Ganti cuaca & waktu">
-            <WeatherIcon size={14} color="#f5b95b" />
+        {/* Right Controls: ID/EN, CV, Decor Shop, Weather, Audio, Quests */}
+        <div className="hud-controls" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="hud-pill-btn"
+            onClick={onToggleLang}
+            title="Switch Language (Indonesia / English)"
+          >
+            <Globe size={13} color="#9cd0ff" />
+            <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px' }}>
+              {lang.toUpperCase()}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`hud-pill-btn ${activeApp === 'cv' ? 'active' : ''}`}
+            onClick={() => onOpenApp('cv')}
+            title={ui.hotspots.clipboard}
+          >
+            <FileText size={13} color="#fde047" />
+            <span>{ui.cvBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`hud-pill-btn ${activeApp === 'shop' ? 'active' : ''}`}
+            onClick={() => onOpenApp('shop')}
+            title={ui.hotspots.poster}
+          >
+            <Sparkles size={13} color="#a78bfa" />
+            <span>{ui.decorBtn}</span>
+          </button>
+
+          <button type="button" className="hud-pill-btn" onClick={onCycleWeather} title={ui.weatherHotspot[weather]}>
+            <WeatherIcon size={13} color="#f5b95b" />
             <span>{weatherLabel}</span>
           </button>
 
           <button
             type="button"
-            className={`hud-pill-btn ${!muted && lofiPlaying ? 'active' : ''}`}
+            className={`hud-pill-btn ${!muted && (lofiPlaying || weather === 'rain') ? 'active' : ''}`}
             onClick={onToggleMute}
-            title={muted ? 'Aktifkan suara' : 'Bisukan suara'}
+            title={muted ? 'Unmute audio' : 'Mute audio'}
           >
-            {muted ? <VolumeX size={14} color="#f87171" /> : <Volume2 size={14} color="#58d68d" />}
-            <span>{muted ? 'Mute' : lofiPlaying ? 'Lo-Fi ♪' : 'SFX On'}</span>
+            {muted ? <VolumeX size={13} color="#f87171" /> : <Volume2 size={13} color="#58d68d" />}
+            <span>{muted ? 'Mute' : lofiPlaying ? 'Lo-Fi ♪' : weather === 'rain' ? 'Rain ♪' : 'SFX'}</span>
           </button>
 
           <button
             type="button"
             className={`hud-pill-btn ${questOpen ? 'active' : ''}`}
             onClick={onToggleQuestLog}
-            title="Lihat daftar Misi Eksplorasi Portofolio"
+            title={ui.questHeader}
           >
-            <Compass size={14} color="#f5b95b" />
+            <Compass size={13} color="#f5b95b" />
             <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px' }}>
-              MISI {questsDoneCount}/{totalQuests}
+              {ui.questsBtn} {questsDoneCount}/{totalQuests}
             </span>
           </button>
         </div>
@@ -266,7 +284,7 @@ export default function SimHud({
             }}
           >
             <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '11px', color: '#f5b95b' }}>
-              ★ MISI EKSPLORASI MEJA
+              {ui.questHeader}
             </span>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: '#58d68d' }}>
               {Math.round((questsDoneCount / totalQuests) * 100)}%
@@ -281,9 +299,7 @@ export default function SimHud({
                   key={quest.id}
                   type="button"
                   onClick={() => {
-                    if (quest.targetApp) {
-                      onOpenApp(quest.targetApp);
-                    }
+                    if (quest.targetApp) onOpenApp(quest.targetApp);
                   }}
                   style={{
                     display: 'flex',
@@ -311,18 +327,11 @@ export default function SimHud({
                         color: done ? '#a5dfb8' : '#fff5df',
                       }}
                     >
-                      {quest.title}
+                      {pickLang(quest.title, lang)}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#bba8cc' }}>{quest.desc}</div>
+                    <div style={{ fontSize: '11px', color: '#bba8cc' }}>{pickLang(quest.desc, lang)}</div>
                   </div>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '10px',
-                      color: done ? '#58d68d' : '#f5b95b',
-                      fontWeight: 700,
-                    }}
-                  >
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: done ? '#58d68d' : '#f5b95b', fontWeight: 700 }}>
                     +{quest.xp}XP
                   </span>
                 </button>
@@ -343,20 +352,19 @@ export default function SimHud({
                 textAlign: 'center',
               }}
             >
-              🎉 <strong>STUDIO MASTER!</strong> Kamu sudah menjelajahi seluruh meja dev!
+              🎉 {ui.studioMasterBanner}
             </div>
           )}
         </aside>
       )}
 
-      {/* BOTTOM DIALOGUE COMPANION + QUICK-NAV INVENTORY HOTBAR */}
+      {/* BOTTOM DIALOGUE COMPANION + QUICK-NAV INVENTORY HOTBAR (DESKTOP) */}
       <footer className="hud-bottom">
-        {/* Stardew / Coffee Talk Style Dialogue Box */}
         <button
           type="button"
           className="dialogue-box"
           onClick={onCycleQuote}
-          title="Klik untuk tips & dialog lainnya"
+          title={ui.clickForTips}
           style={{ textAlign: 'left', color: 'inherit' }}
         >
           <div
@@ -375,38 +383,22 @@ export default function SimHud({
             <PixelSpriteCanvas spriteKey={dialogue.speakerSprite || 'godotBot'} size={36} fps={2.5} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px',
-                marginBottom: '2px',
-              }}
-            >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '2px' }}>
               <span style={{ fontFamily: 'var(--font-pixel)', fontSize: '10px', color: '#f5b95b' }}>
                 {dialogue.speaker}
               </span>
-              <span style={{ fontSize: '10px', color: '#9c89b0' }}>Klik untuk tips ▸</span>
+              <span style={{ fontSize: '10px', color: '#9c89b0' }}>{ui.clickForTips}</span>
             </div>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '12.5px',
-                lineHeight: 1.4,
-                color: '#f8eedc',
-              }}
-            >
+            <p style={{ margin: 0, fontSize: '12.5px', lineHeight: 1.4, color: '#f8eedc' }}>
               {dialogue.text}
             </p>
           </div>
         </button>
 
-        {/* Inventory Hotbar Dock (1-5 Quick Access) */}
-        <nav className="hotbar-dock" aria-label="Navigasi cepat portofolio">
-          {HOTBAR_ITEMS.map((item) => {
+        <nav className="hotbar-dock" aria-label="Quick navigation">
+          {hotbarItems.map((item) => {
             const Icon = item.icon;
-            const isDone = completedQuests.includes(item.questId);
+            const isDone = item.questId && completedQuests.includes(item.questId);
             const isActive = activeApp === item.id;
             return (
               <button
@@ -416,8 +408,8 @@ export default function SimHud({
                 onClick={() => onOpenApp(item.id)}
               >
                 <span className="hotbar-key">{item.keyNum}</span>
-                {isDone && <span className="hotbar-done" title="Sudah dijelajahi" />}
-                <Icon size={17} color={item.color} />
+                {isDone && <span className="hotbar-done" />}
+                <Icon size={16} color={item.color} />
                 <span style={{ fontSize: '10.5px', fontWeight: 600 }}>{item.label}</span>
               </button>
             );

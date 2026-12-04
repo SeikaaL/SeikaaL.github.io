@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, FolderCode, Mail, Palette, User } from 'lucide-react';
+import { BookOpen, FileText, FolderCode, Mail, Palette, Sparkles, User } from 'lucide-react';
 import CozyRoomScene from './components/CozyRoomScene';
 import SimHud from './components/SimHud';
 import WindowModal from './components/WindowModal';
@@ -8,81 +8,107 @@ import ProjectsMonitorApp from './components/apps/ProjectsMonitorApp';
 import SkillsGrimoireApp from './components/apps/SkillsGrimoireApp';
 import AsepriteStudioApp from './components/apps/AsepriteStudioApp';
 import ContactPhoneApp from './components/apps/ContactPhoneApp';
+import CvQuickViewApp from './components/apps/CvQuickViewApp';
+import StudioShopApp from './components/apps/StudioShopApp';
+import { pickLang, UI_TEXT } from './data/i18n';
 import { DEV_QUOTES, INITIAL_QUESTS, PROFILE, SLIME_LINES } from './data/portfolioData';
+import { clearSimState, getRealtimeDefaultMood, loadSimState, saveSimState } from './utils/simStorage';
 import { soundEngine } from './utils/soundEngine';
 
 const WEATHERS = ['sunset', 'night', 'rain'];
 
-const APP_META = {
-  profile: {
-    title: 'PINBOARD • PROFIL & DEV JOURNEY',
-    subtitle: 'Character Sheet — Mahasiswa Teknik Informatika Semester 3',
-    accent: '#f5b95b',
-    icon: User,
-    questId: 'inspect_profile',
-    dialogue: 'Ini papan pinboard profilku! Kamu bisa cek perjalanan belajarku dari Semester 1 sampai Semester 3 TI.',
-  },
-  projects: {
-    title: 'GODOT WORKSTATION • PROYEK & MINI-GAME',
-    subtitle: 'Showcase Godot Engine, Python, Java, Aseprite + Demo Game 2D Playable',
-    accent: '#58a6df',
-    icon: FolderCode,
-    questId: 'inspect_projects',
-    dialogue: 'Monitor dev aktif! Selain daftar proyek Godot/Python/Java, coba juga tab Playable Mini-Game di dalamnya ya!',
-  },
-  skills: {
-    title: 'SKILL GRIMOIRE • TECH STACK & TREE',
-    subtitle: 'Godot Engine • Python • Java • Aseprite • Teknik Informatika Sem 3',
-    accent: '#58d68d',
-    icon: BookOpen,
-    questId: 'inspect_skills',
-    dialogue: 'Ini koleksi skill tree-ku — mulai dari GDScript & Aseprite sampai OOP Java dan algoritma Python!',
-  },
-  aseprite: {
-    title: 'ASEPRITE STUDIO • ASET WARISAN RASA & KANVAS 16×16',
-    subtitle: '24 Aset Asli Warisan Rasa, Sprite 16×16 & Kanvas Pixel Art Interaktif',
-    accent: '#a78bfa',
-    icon: Palette,
-    questId: 'try_aseprite',
-    dialogue: 'Tablet Aseprite siap! Kamu bisa jelajahi 24 aset pixel art asli Warisan Rasa (termasuk ekspresi Raka & 12 kuliner Nusantara) atau gambar pixel sendiri!',
-  },
-  contact: {
-    title: 'RETRO COMMUNICATOR • KONTAK & COLLAB',
-    subtitle: 'Terbuka untuk Game Jam, proyek indie, diskusi Godot/Aseprite & peluang seru',
-    accent: '#f472b6',
-    icon: Mail,
-    questId: 'open_contact',
-    dialogue: 'Sinyal aktif! Mau ajak kolaborasi Game Jam atau ngobrol soal game dev? Langsung hubungi lewat sini ya!',
-  },
+const APP_CONFIG = {
+  profile: { accent: '#f5b95b', icon: User, questId: 'inspect_profile' },
+  projects: { accent: '#58a6df', icon: FolderCode, questId: 'inspect_projects' },
+  skills: { accent: '#58d68d', icon: BookOpen, questId: 'inspect_skills' },
+  aseprite: { accent: '#a78bfa', icon: Palette, questId: 'try_aseprite' },
+  contact: { accent: '#f472b6', icon: Mail, questId: 'open_contact' },
+  cv: { accent: '#fde047', icon: FileText, questId: null },
+  shop: { accent: '#a78bfa', icon: Sparkles, questId: null },
 };
 
+function getBootState() {
+  const saved = loadSimState();
+  const rt = getRealtimeDefaultMood();
+  const lang = saved?.lang || 'id';
+  return {
+    lang,
+    weather: saved?.weather || rt.weather,
+    lampOn: saved?.lampOn ?? rt.lampOn,
+    energy: saved?.energy ?? 84,
+    moodStat: saved?.moodStat ?? 86,
+    xp: saved?.xp ?? 0,
+    completedQuests: saved?.completedQuests || [],
+    unlockedBadges: saved?.unlockedBadges || [],
+    deskTheme: saved?.deskTheme || 'violet',
+    mascotType: saved?.mascotType === 'knight' ? 'knight' : 'slime',
+    wallPoster: saved?.wallPoster || 'none',
+  };
+}
+
 export default function App() {
-  const [weather, setWeather] = useState('sunset'); // sunset | night | rain
-  const [lampOn, setLampOn] = useState(true);
+  const [boot] = useState(getBootState);
+
+  const [lang, setLang] = useState(boot.lang);
+  const [weather, setWeather] = useState(boot.weather);
+  const [lampOn, setLampOn] = useState(boot.lampOn);
   const [lofiPlaying, setLofiPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
 
-  // Simulation RPG Stats
-  const [energy, setEnergy] = useState(82);
-  const [moodStat, setMoodStat] = useState(85);
-  const [xp, setXp] = useState(0);
-  const [completedQuests, setCompletedQuests] = useState([]);
+  // Simulation RPG Stats + Unlockable Desk Rewards (Auto-Saved!)
+  const [energy, setEnergy] = useState(boot.energy);
+  const [moodStat, setMoodStat] = useState(boot.moodStat);
+  const [xp, setXp] = useState(boot.xp);
+  const [completedQuests, setCompletedQuests] = useState(boot.completedQuests);
+  const [unlockedBadges, setUnlockedBadges] = useState(boot.unlockedBadges);
+  const [deskTheme, setDeskTheme] = useState(boot.deskTheme);
+  const [mascotType, setMascotType] = useState(boot.mascotType);
+  const [wallPoster, setWallPoster] = useState(boot.wallPoster);
+
   const [questOpen, setQuestOpen] = useState(false);
   const [activeApp, setActiveApp] = useState(null);
 
-  // Cozy Narrative & Floating Popups
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [slimeIdx, setSlimeIdx] = useState(0);
-  const [dialogue, setDialogue] = useState({
+  const [dialogue, setDialogue] = useState(() => ({
     speaker: `${PROFILE.name} (TI Sem 3)`,
     speakerSprite: 'godotBot',
-    text: DEV_QUOTES[0],
-  });
+    text: pickLang(DEV_QUOTES[0], boot.lang),
+  }));
   const [toast, setToast] = useState(null);
   const [floatingFx, setFloatingFx] = useState([]);
 
   const toastTimerRef = useRef(null);
   const fxCounterRef = useRef(0);
+
+  // Persist simulation state cleanly to localStorage
+  useEffect(() => {
+    saveSimState({
+      lang,
+      weather,
+      lampOn,
+      energy,
+      moodStat,
+      xp,
+      completedQuests,
+      unlockedBadges,
+      deskTheme,
+      mascotType,
+      wallPoster,
+    });
+  }, [lang, weather, lampOn, energy, moodStat, xp, completedQuests, unlockedBadges, deskTheme, mascotType, wallPoster]);
+
+  // Manage soft Web Audio rain ambience whenever weather is 'rain'
+  useEffect(() => {
+    if (weather === 'rain' && !muted) {
+      soundEngine.startRain();
+    } else {
+      soundEngine.stopRain();
+    }
+    return () => {
+      soundEngine.stopRain();
+    };
+  }, [weather, muted]);
 
   const showToast = useCallback((title, subtitle) => {
     setToast({ title, subtitle });
@@ -101,6 +127,10 @@ export default function App() {
     }, 1250);
   }, []);
 
+  const unlockBadge = useCallback((badgeId) => {
+    setUnlockedBadges((prev) => (prev.includes(badgeId) ? prev : [...prev, badgeId]));
+  }, []);
+
   const completeQuest = useCallback(
     (questId) => {
       const quest = INITIAL_QUESTS.find((q) => q.id === questId);
@@ -110,18 +140,32 @@ export default function App() {
         const next = [...prev, questId];
         setXp((oldXp) => oldXp + quest.xp);
         soundEngine.questComplete();
+
+        if (next.length >= 2) unlockBadge('explorer');
+        if (questId === 'inspect_projects') unlockBadge('godot_fan');
+        if (questId === 'cozy_vibe') unlockBadge('cozy_ritual');
+
         if (next.length === INITIAL_QUESTS.length) {
-          showToast('🏆 STUDIO MASTER — 100%!', `Semua misi selesai! (+${quest.xp} EXP)`);
+          unlockBadge('studio_master');
+          showToast(
+            '🏆 STUDIO MASTER — 100%!',
+            lang === 'id'
+              ? `Semua misi selesai! (+${quest.xp} EXP) — Cek Dekor Meja!`
+              : `All quests complete! (+${quest.xp} EXP) — Check Desk Decor!`
+          );
         } else {
-          showToast(`★ MISI SELESAI (+${quest.xp} EXP)`, quest.title);
+          showToast(
+            lang === 'id' ? `★ MISI SELESAI (+${quest.xp} EXP)` : `★ QUEST COMPLETE (+${quest.xp} EXP)`,
+            pickLang(quest.title, lang)
+          );
         }
         return next;
       });
     },
-    [showToast]
+    [lang, showToast, unlockBadge]
   );
 
-  // Subtle ambient energy drain every 28s like a gentle life/desk sim
+  // Subtle ambient energy drain every 28s
   useEffect(() => {
     const timer = window.setInterval(() => {
       setEnergy((e) => Math.max(25, e - 1));
@@ -131,22 +175,27 @@ export default function App() {
 
   const handleOpenApp = useCallback(
     (appId) => {
-      const meta = APP_META[appId];
-      if (!meta) return;
+      const cfg = APP_CONFIG[appId];
+      if (!cfg) return;
+      const meta = (UI_TEXT[lang] || UI_TEXT.id).modalMeta[appId];
       soundEngine.openApp();
       setQuestOpen(false);
       setActiveApp(appId);
-      setEnergy((e) => Math.max(15, e - 3));
-      setDialogue({
-        speaker: `${PROFILE.name} (TI Sem 3)`,
-        speakerSprite: 'godotBot',
-        text: meta.dialogue,
-      });
-      if (meta.questId) {
-        completeQuest(meta.questId);
+      if (appId !== 'shop' && appId !== 'cv') {
+        setEnergy((e) => Math.max(15, e - 3));
+      }
+      if (meta) {
+        setDialogue({
+          speaker: `${PROFILE.name} (TI Sem 3)`,
+          speakerSprite: 'godotBot',
+          text: meta.dialogue,
+        });
+      }
+      if (cfg.questId) {
+        completeQuest(cfg.questId);
       }
     },
-    [completeQuest]
+    [completeQuest, lang]
   );
 
   const handleCloseApp = useCallback(() => {
@@ -154,7 +203,7 @@ export default function App() {
     setActiveApp(null);
   }, []);
 
-  // Keyboard shortcuts 1-5 for fast hotbar navigation when no input is focused
+  // Keyboard shortcuts 1-6 when no text input is focused
   useEffect(() => {
     const onKeyDown = (e) => {
       const tag = e.target?.tagName?.toLowerCase();
@@ -164,10 +213,24 @@ export default function App() {
       if (e.key === '3') handleOpenApp('skills');
       if (e.key === '4') handleOpenApp('aseprite');
       if (e.key === '5') handleOpenApp('contact');
+      if (e.key === '6') handleOpenApp('cv');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleOpenApp]);
+
+  const handleToggleLang = () => {
+    soundEngine.click();
+    setLang((prev) => {
+      const next = prev === 'id' ? 'en' : 'id';
+      setDialogue({
+        speaker: `${PROFILE.name} (${next === 'id' ? 'TI Sem 3' : 'CS Sem 3'})`,
+        speakerSprite: 'godotBot',
+        text: pickLang(DEV_QUOTES[quoteIdx % DEV_QUOTES.length], next),
+      });
+      return next;
+    });
+  };
 
   const handleCycleWeather = (e) => {
     soundEngine.weatherCycle();
@@ -177,22 +240,39 @@ export default function App() {
     if (nextWeather === 'night' || nextWeather === 'rain') {
       setLampOn(true);
     }
-    const messages = {
-      sunset: 'Suasana Sore Hangat! Sinar matahari masuk ke meja — pas buat menggambar pixel art di Aseprite.',
-      night: 'Mode Malam Lo-Fi aktif! Bintang bermunculan dan lampu meja menyala untuk sesi ngoding Godot.',
-      rain: 'Hujan rintik turun di luar jendela... Suasana paling cozy buat debug Java & seruput kopi hangat!',
-    };
+    const ui = UI_TEXT[lang] || UI_TEXT.id;
     setDialogue({
-      speaker: `${PROFILE.name} (TI Sem 3)`,
+      speaker: `${PROFILE.name} (${lang === 'id' ? 'TI Sem 3' : 'CS Sem 3'})`,
       speakerSprite: 'godotBot',
-      text: messages[nextWeather],
+      text: ui.weatherMessages[nextWeather],
     });
     spawnFloatingFx(
-      nextWeather === 'sunset' ? '☀ SORE HANGAT' : nextWeather === 'night' ? '🌙 MALAM LO-FI' : '🌧 HUJAN RINTIK',
+      nextWeather === 'sunset'
+        ? `☀ ${ui.weatherLabels.sunset.toUpperCase()}`
+        : nextWeather === 'night'
+        ? `🌙 ${ui.weatherLabels.night.toUpperCase()}`
+        : `🌧 ${ui.weatherLabels.rain.toUpperCase()} ♪`,
       '#fde047',
       e?.clientX,
       e?.clientY
     );
+  };
+
+  const handleSyncClockWeather = (e) => {
+    soundEngine.weatherCycle();
+    const rt = getRealtimeDefaultMood();
+    setWeather(rt.weather);
+    setLampOn(rt.lampOn);
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const ui = UI_TEXT[lang] || UI_TEXT.id;
+    const moodName = ui.weatherLabels[rt.weather];
+    setDialogue({
+      speaker: lang === 'id' ? 'Jam Meja' : 'Desk Clock',
+      speakerSprite: 'godotBot',
+      text: ui.clockSynced(timeStr, moodName),
+    });
+    spawnFloatingFx(`🕒 ${timeStr} SYNC`, '#58d68d', e?.clientX, e?.clientY);
   };
 
   const handleToggleLamp = (e) => {
@@ -200,13 +280,18 @@ export default function App() {
     setLampOn((prev) => {
       const next = !prev;
       setDialogue({
-        speaker: `${PROFILE.name} (TI Sem 3)`,
+        speaker: `${PROFILE.name} (${lang === 'id' ? 'TI Sem 3' : 'CS Sem 3'})`,
         speakerSprite: 'godotBot',
-        text: next
-          ? 'Cklik! Lampu meja menyala — cahaya hangat bikin betah ngerjain proyek game.'
-          : 'Lampu meja dimatikan — tinggal pendar layar monitor Godot yang menerangi ruangan.',
+        text:
+          lang === 'id'
+            ? next
+              ? 'Cklik! Lampu meja menyala — cahaya hangat bikin betah ngerjain proyek game.'
+              : 'Lampu meja dimatikan — tinggal pendar layar monitor Godot yang menerangi ruangan.'
+            : next
+            ? 'Click! Warm desk lamp turned on — cozy vibes for game dev.'
+            : 'Desk lamp off — just the soft Godot monitor glow across the desk.',
       });
-      spawnFloatingFx(next ? '💡 LAMPU ON' : '🌑 LAMPU OFF', '#f5b95b', e?.clientX, e?.clientY);
+      spawnFloatingFx(next ? '💡 LAMP ON' : '🌑 LAMP OFF', '#f5b95b', e?.clientX, e?.clientY);
       return next;
     });
   };
@@ -222,7 +307,10 @@ export default function App() {
       setDialogue({
         speaker: 'Retro Radio',
         speakerSprite: 'godotBot',
-        text: '♪ Memutar alunan chord Lo-Fi lembut... Suasana fokus ngoding meningkat! (+12 Mood)',
+        text:
+          lang === 'id'
+            ? '♪ Memutar alunan chord Lo-Fi lembut... Suasana fokus ngoding meningkat! (+12 Mood)'
+            : '♪ Playing warm procedural Lo-Fi chords... Cozy coding focus boosted! (+12 Mood)',
       });
     } else {
       spawnFloatingFx('🔇 LO-FI OFF', '#c8b8d6', e?.clientX, e?.clientY);
@@ -244,11 +332,14 @@ export default function App() {
     setEnergy((en) => Math.min(100, en + 25));
     setMoodStat((m) => Math.min(100, m + 5));
     completeQuest('cozy_vibe');
-    spawnFloatingFx('☕ +25 ENERGI!', '#fde047', e?.clientX, e?.clientY);
+    spawnFloatingFx(lang === 'id' ? '☕ +25 ENERGI!' : '☕ +25 ENERGY!', '#fde047', e?.clientX, e?.clientY);
     setDialogue({
-      speaker: `${PROFILE.name} (TI Sem 3)`,
+      speaker: `${PROFILE.name} (${lang === 'id' ? 'TI Sem 3' : 'CS Sem 3'})`,
       speakerSprite: 'godotBot',
-      text: 'Slurp~ Kopi hangat terasa nikmat! Energi kembali terisi (+25), siap lanjut eksplorasi Godot & Python!',
+      text:
+        lang === 'id'
+          ? 'Slurp~ Kopi hangat terasa nikmat! Energi kembali terisi (+25), siap lanjut eksplorasi Godot & Python!'
+          : 'Slurp~ Warm coffee hits the spot! Energy restored (+25), ready for more Godot & Python!',
     });
   };
 
@@ -256,12 +347,12 @@ export default function App() {
     soundEngine.slimeBoop();
     setMoodStat((m) => Math.min(100, m + 15));
     completeQuest('cozy_vibe');
-    const line = SLIME_LINES[slimeIdx % SLIME_LINES.length];
+    const line = pickLang(SLIME_LINES[slimeIdx % SLIME_LINES.length], lang);
     setSlimeIdx((i) => i + 1);
     spawnFloatingFx('♥ +15 MOOD!', '#f472b6', e?.clientX, e?.clientY);
     setDialogue({
-      speaker: 'Piko the Slime',
-      speakerSprite: 'slime',
+      speaker: mascotType === 'knight' ? 'Aetherya Knight' : 'Piko the Slime',
+      speakerSprite: mascotType === 'knight' ? 'knight' : 'slime',
       text: line,
     });
   };
@@ -271,33 +362,60 @@ export default function App() {
     const next = (quoteIdx + 1) % DEV_QUOTES.length;
     setQuoteIdx(next);
     setDialogue({
-      speaker: `${PROFILE.name} (TI Sem 3)`,
+      speaker: `${PROFILE.name} (${lang === 'id' ? 'TI Sem 3' : 'CS Sem 3'})`,
       speakerSprite: 'godotBot',
-      text: DEV_QUOTES[next],
+      text: pickLang(DEV_QUOTES[next], lang),
     });
   };
 
-  const currentModalMeta = activeApp ? APP_META[activeApp] : null;
+  const handleResetProgress = () => {
+    soundEngine.click();
+    clearSimState();
+    const rt = getRealtimeDefaultMood();
+    setXp(0);
+    setEnergy(84);
+    setMoodStat(86);
+    setCompletedQuests([]);
+    setUnlockedBadges([]);
+    setDeskTheme('violet');
+    setMascotType('slime');
+    setWallPoster('none');
+    setWeather(rt.weather);
+    setLampOn(rt.lampOn);
+    showToast(
+      lang === 'id' ? 'PROGRES DI-RESET' : 'PROGRESS RESET',
+      lang === 'id' ? 'Semua misi & dekorasi kembali ke awal.' : 'All quests & desk decor restored to default.'
+    );
+  };
+
+  const ui = UI_TEXT[lang] || UI_TEXT.id;
+  const activeModalCfg = activeApp ? APP_CONFIG[activeApp] : null;
+  const activeModalMeta = activeApp ? ui.modalMeta[activeApp] : null;
   const computedLevel = PROFILE.level + Math.floor(xp / 60);
 
   return (
     <div className={`sim-viewport mood-${weather} ${lampOn ? 'lamp-on' : ''}`}>
-      {/* Interactive Cozy Game Dev Room Diorama */}
       <CozyRoomScene
+        lang={lang}
         mood={weather}
         lampOn={lampOn}
         lofiPlaying={lofiPlaying}
+        deskTheme={deskTheme}
+        mascotType={mascotType}
+        wallPoster={wallPoster}
         completedQuests={completedQuests}
+        dialogue={dialogue}
         onOpenApp={handleOpenApp}
         onCycleWeather={handleCycleWeather}
+        onSyncClockWeather={handleSyncClockWeather}
         onToggleLamp={handleToggleLamp}
         onToggleLofi={handleToggleLofi}
         onSipCoffee={handleSipCoffee}
         onPetSlime={handlePetSlime}
       />
 
-      {/* RPG Simulation HUD Overlay */}
       <SimHud
+        lang={lang}
         energy={energy}
         moodStat={moodStat}
         xp={xp}
@@ -310,6 +428,7 @@ export default function App() {
         activeApp={activeApp}
         dialogue={dialogue}
         toast={toast}
+        onToggleLang={handleToggleLang}
         onToggleQuestLog={() => {
           soundEngine.click();
           setQuestOpen((o) => !o);
@@ -320,51 +439,78 @@ export default function App() {
         onCycleQuote={handleCycleQuote}
       />
 
-      {/* Floating RPG Feedback Popups (+25 Energi, +15 Mood, etc.) */}
       {floatingFx.map((fx) => (
-        <div
-          key={fx.id}
-          className="floating-feedback"
-          style={{ left: fx.x, top: fx.y, color: fx.color }}
-        >
+        <div key={fx.id} className="floating-feedback" style={{ left: fx.x, top: fx.y, color: fx.color }}>
           {fx.text}
         </div>
       ))}
 
-      {/* Active Interactive Desk Station Window Modal */}
-      {currentModalMeta && (
+      {activeModalCfg && activeModalMeta && (
         <WindowModal
-          title={currentModalMeta.title}
-          subtitle={currentModalMeta.subtitle}
-          accent={currentModalMeta.accent}
-          icon={currentModalMeta.icon}
+          title={activeModalMeta.title}
+          subtitle={activeModalMeta.subtitle}
+          accent={activeModalCfg.accent}
+          icon={activeModalCfg.icon}
           onClose={handleCloseApp}
         >
-          {activeApp === 'profile' && <ProfilePinboardApp onOpenApp={handleOpenApp} />}
+          {activeApp === 'profile' && <ProfilePinboardApp lang={lang} onOpenApp={handleOpenApp} />}
           {activeApp === 'projects' && (
             <ProjectsMonitorApp
+              lang={lang}
               onOpenApp={handleOpenApp}
               onRewardMiniGameXp={() => {
                 setXp((old) => old + 20);
                 setMoodStat((m) => Math.min(100, m + 10));
-                showToast('🎮 HIGH SCORE BONUS (+20 EXP)', 'Keren! Kamu jago main Piko Pixel Dash!');
+                unlockBadge('arcade_hero');
+                showToast(
+                  '🎮 HIGH SCORE BONUS (+20 EXP)',
+                  lang === 'id'
+                    ? 'Keren! Badge Arcade Champion terbuka!'
+                    : 'Awesome! Arcade Champion badge unlocked!'
+                );
               }}
             />
           )}
-          {activeApp === 'skills' && <SkillsGrimoireApp />}
+          {activeApp === 'skills' && <SkillsGrimoireApp lang={lang} />}
           {activeApp === 'aseprite' && (
             <AsepriteStudioApp
+              lang={lang}
               onFirstPixelDrawn={() => {
                 setMoodStat((m) => Math.min(100, m + 10));
-                showToast('🎨 PIXEL ARTIST MOMENT!', 'Kreativitas meningkat (+10 Mood)');
+                unlockBadge('pixel_artist');
+                showToast(
+                  '🎨 PIXEL ARTIST BADGE!',
+                  lang === 'id' ? 'Kreativitas meningkat (+10 Mood)' : 'Creativity boosted (+10 Mood)'
+                );
               }}
             />
           )}
           {activeApp === 'contact' && (
             <ContactPhoneApp
+              lang={lang}
               onMessageSent={(name, topic) => {
-                showToast('✉ SINYAL TERKIRIM!', `Pesan "${topic}" dari ${name} siap dikirim.`);
+                showToast(
+                  lang === 'id' ? '✉ SINYAL TERKIRIM!' : '✉ SIGNAL TRANSMITTED!',
+                  lang === 'id'
+                    ? `Pesan "${topic}" dari ${name} siap dikirim.`
+                    : `"${topic}" from ${name} is ready to send.`
+                );
               }}
+            />
+          )}
+          {activeApp === 'cv' && <CvQuickViewApp lang={lang} onOpenApp={handleOpenApp} />}
+          {activeApp === 'shop' && (
+            <StudioShopApp
+              lang={lang}
+              xp={xp}
+              unlockedBadges={unlockedBadges}
+              deskTheme={deskTheme}
+              mascotType={mascotType}
+              wallPoster={wallPoster}
+              onSelectDeskTheme={setDeskTheme}
+              onSelectMascot={setMascotType}
+              onSelectWallPoster={setWallPoster}
+              onResetProgress={handleResetProgress}
             />
           )}
         </WindowModal>
